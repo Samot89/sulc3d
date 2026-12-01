@@ -44,6 +44,15 @@
     .rev .stars { color: #fbbf24; }
     h2.sec { font-size: 1.3rem; margin: 2rem 0 0.8rem; }
     .login { max-width: 380px; margin: 0 auto; }
+    .ask { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+    .ask textarea, .bar input {
+      width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 0.65rem 0.85rem; color: var(--text); font-family: inherit; font-size: 0.85rem; outline: none; line-height: 1.5;
+    }
+    .ask textarea:focus, .bar input:focus { border-color: var(--blue); }
+    .bar input { width: auto; font-size: 0.9rem; }
+    .invite { margin-bottom: 1.2rem; border-color: rgba(251,191,36,0.35); }
+    .invite > summary { grid-template-columns: 1fr; }
     .muted { color: var(--muted); }
     @media (max-width: 760px) {
       .o > summary { grid-template-columns: 1fr auto; }
@@ -76,6 +85,18 @@
   </form>
 
   <div id="app" hidden>
+    <details class="o invite" id="invite">
+      <summary><span class="who">⭐ Pozvat dřívějšího zákazníka k hodnocení</span></summary>
+      <form class="body" id="inviteForm" novalidate>
+        <div>
+          <div class="field"><label for="invName">Jméno zákazníka</label><input type="text" id="invName" maxlength="80" placeholder="např. Petr Novák" /></div>
+          <div class="field"><label for="invWhat">Co jste mu tiskli (uvidí to na své stránce)</label><input type="text" id="invWhat" maxlength="200" placeholder="např. Popisky do rozvaděče" /></div>
+          <div class="field"><label for="invEmail">E-mail <small>(nepovinné – pro tlačítko „Poslat e-mailem“)</small></label><input type="email" id="invEmail" maxlength="120" /></div>
+          <button type="submit" class="btn-s ok">Vytvořit odkaz k hodnocení</button>
+        </div>
+        <div id="invOut" class="muted">Vznikne odkaz, na kterém zákazník rovnou napíše hodnocení. Pošlete mu ho e-mailem, přes Messenger nebo WhatsApp.</div>
+      </form>
+    </details>
     <div class="counts" id="counts"></div>
     <div class="bar">
       <input type="search" class="grow" id="q" placeholder="Hledat jméno, e-mail, text…" />
@@ -117,6 +138,20 @@
         render();
       }).catch(() => showLogin('Správa teď nejde načíst. Zkuste to znovu.'));
     }
+
+    // Hotová zpráva s prosbou o hodnocení (zkopírovat, nebo poslat e-mailem)
+    const askText = o => `Dobrý den${o.name ? ', ' + o.name.trim().split(/\s+/)[0] : ''},\n\n` +
+      'děkuji za objednávku 3D tisku. Pokud jste byli spokojeni, budu moc rád za krátké hodnocení – zabere to jen minutku:\n' +
+      `${location.origin}/zakazka?id=${o.id}\n\nDěkuji a ať slouží!\nTomáš Šulc – sulc3d.cz`;
+    const askBox = o => `
+      <div class="ask">
+        <h4>Prosba o hodnocení</h4>
+        <textarea rows="7" readonly data-ask="${o.id}">${esc(askText(o))}</textarea>
+        <div class="acts">
+          <button type="button" class="btn-s ok" data-askcopy="${o.id}">Kopírovat zprávu</button>
+          ${o.email ? `<a class="btn-s" href="mailto:${esc(o.email)}?subject=${encodeURIComponent('Jak jste byli spokojeni s 3D tiskem?')}&body=${encodeURIComponent(askText(o))}">Poslat e-mailem</a>` : ''}
+        </div>
+      </div>`;
 
     function render() {
       const S = data.statuses, q = $('q').value.trim().toLowerCase();
@@ -163,6 +198,7 @@
                 <button type="button" class="btn-s danger" data-del="${o.id}">Smazat</button>
               </div>
               <p class="muted" data-msg="${o.id}" style="margin-top:0.5rem;font-size:0.85rem;"></p>
+              ${['hotovo', 'predano'].includes(o.status) ? (data.reviews.some(r => r.id === o.id) ? '<p class="muted">Zákazník už hodnocení napsal.</p>' : askBox(o)) : ''}
             </div>
           </div>
         </details>`).join('') : '<p class="muted">Žádné zakázky v tomhle výběru.</p>';
@@ -192,6 +228,24 @@
         api('smazat', { id: t.dataset.del }).then(d => { if (d.ok) { data.orders = data.orders.filter(o => o.id !== t.dataset.del); render(); } });
       }
       if (t.dataset.rev) api('recenze', { id: t.dataset.rev, action: t.dataset.a }).then(d => { if (d.ok) load(); });
+      if (t.dataset.askcopy) {
+        const ta = document.querySelector(`[data-ask="${t.dataset.askcopy}"]`);
+        navigator.clipboard.writeText(ta.value).then(() => { t.textContent = 'Zkopírováno ✓'; });
+      }
+    });
+    // pozvánka pro dřívějšího zákazníka
+    $('inviteForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = $('invName').value.trim();
+      if (!name) { $('invOut').innerHTML = '<span style="color:#f87171">Napište jméno zákazníka.</span>'; return; }
+      $('invOut').textContent = 'Vytvářím…';
+      api('pozvanka', { name, what: $('invWhat').value.trim(), email: $('invEmail').value.trim() }).then(d => {
+        if (!d.ok) { $('invOut').textContent = 'Nepodařilo se (' + (d.error || d.status) + ').'; return; }
+        data.orders.unshift(d.order);
+        $('invOut').innerHTML = askBox(d.order);
+        $('invName').value = $('invWhat').value = $('invEmail').value = '';
+        render();
+      });
     });
     $('q').addEventListener('input', render);
     $('reload').addEventListener('click', load);

@@ -43,6 +43,7 @@ export default {
         if (route === '/api/admin/zakazka' && request.method === 'POST') return await adminUpdate(request, env);
         if (route === '/api/admin/recenze' && request.method === 'POST') return await adminReview(request, env);
         if (route === '/api/admin/smazat' && request.method === 'POST') return await adminDelete(request, env);
+        if (route === '/api/admin/pozvanka' && request.method === 'POST') return await adminInvite(request, env);
       }
       return json({ ok: false, error: 'not_found' }, 404);
     } catch (err) {
@@ -184,6 +185,21 @@ async function adminReview(request, env) {
   }
   await env.ZAKAZKY.put('reviews:approved', JSON.stringify(list.slice(0, 50)));
   return json({ ok: true });
+}
+
+// Pozvánka k hodnocení pro dřívějšího zákazníka: založí rovnou předanou zakázku, na jejíž stránce jde napsat recenzi
+async function adminInvite(request, env) {
+  const d = await request.json().catch(() => ({}));
+  const name = str(d.name).slice(0, 80);
+  if (!name) return json({ ok: false, error: 'invalid' }, 400);
+  const now = new Date().toISOString(), id = newId();
+  const o = {
+    id, created: now, status: 'predano', history: [{ status: 'predano', at: now }], source: 'pozvanka',
+    name, email: str(d.email).slice(0, 120), phone: '', service: 'Pozvánka k hodnocení', material: '', qty: '',
+    message: str(d.what).slice(0, 2000), estimate: '', items: [], price: '', note: '', publicNote: str(d.what).slice(0, 400)
+  };
+  await saveOrder(env, o);
+  return json({ ok: true, order: o });
 }
 
 async function adminDelete(request, env) {
