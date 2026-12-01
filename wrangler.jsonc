@@ -15,6 +15,11 @@
   "kv_namespaces": [
     { "binding": "ZAKAZKY", "id": "4f8367951c2d49178ab3b11e9c4ee3f4" }
   ],
+  // heslo správy /sprava: jen otisk SHA-256 (heslo samo je v Obsidianu v 🔒 Přístupy)
+  "vars": {
+    "ADMIN_KEY_SHA256": "b84e4b270c0992622fde924dada796b36d6b4d5bf581b4d01eac9a370c738345"
+  },
+  "keep_vars": true,
   // poptávky z formuláře → e-mail (Cloudflare Email Routing, adresa musí být ověřená)
   "send_email": [
     { "name": "MAIL", "destination_address": "samot.sulc@seznam.cz" }

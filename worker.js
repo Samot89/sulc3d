@@ -38,7 +38,7 @@ export default {
       if (route === '/api/recenze' && request.method === 'GET') return await publicReviews(env);
       if (route === '/api/recenze' && request.method === 'POST') return await submitReview(request, env);
       if (route.startsWith('/api/admin/')) {
-        if (!isAdmin(request, env)) return json({ ok: false, error: 'auth' }, 401);
+        if (!(await isAdmin(request, env))) return json({ ok: false, error: 'auth' }, 401);
         if (route === '/api/admin/zakazky' && request.method === 'GET') return await adminList(env);
         if (route === '/api/admin/zakazka' && request.method === 'POST') return await adminUpdate(request, env);
         if (route === '/api/admin/recenze' && request.method === 'POST') return await adminReview(request, env);
@@ -52,14 +52,22 @@ export default {
   }
 };
 
-// Heslo správy je tajná proměnná ADMIN_KEY (Workers → sulc3d → Settings → Variables and Secrets)
-function isAdmin(request, env) {
-  const key = env.ADMIN_KEY || '';
+// Heslo správy: v konfiguraci je jen jeho otisk SHA-256 (ADMIN_KEY_SHA256 ve wrangler.jsonc),
+// případně celé heslo jako tajná proměnná ADMIN_KEY v Cloudflare. Samotné heslo v repozitáři není.
+async function isAdmin(request, env) {
   const got = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  if (key.length < 12 || got.length !== key.length) return false;
-  let diff = 0;
-  for (let i = 0; i < key.length; i++) diff |= key.charCodeAt(i) ^ got.charCodeAt(i);
-  return diff === 0;
+  if (got.length < 12) return false;
+  const same = (a, b) => {
+    if (a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  };
+  if (env.ADMIN_KEY && env.ADMIN_KEY.length >= 12 && same(got, env.ADMIN_KEY)) return true;
+  if (!env.ADMIN_KEY_SHA256) return false;
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(got));
+  const hex = [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+  return same(hex, env.ADMIN_KEY_SHA256.toLowerCase());
 }
 
 // Náhodné číslo zakázky: 10 znaků bez snadno zaměnitelných písmen
