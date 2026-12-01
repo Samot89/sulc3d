@@ -46,7 +46,7 @@
     "@type": "FAQPage",
     "mainEntity": [
       { "@type": "Question", "name": "Jaké formáty souborů přijímáte?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Přijímáme STL, STEP (STP), OBJ a 3MF. Pokud nemáte 3D soubor, nabízíme také službu 3D modelování na zakázku." } },
+        "acceptedAnswer": { "@type": "Answer", "text": "Přijímáme 3D soubory STL, STEP (STP), OBJ a 3MF. Pokud 3D soubor nemáte, nahrajte do formuláře náčrt, výkres nebo fotku dílu (JPG, PNG, HEIC nebo PDF) – model podle nich nakreslíme a pak vytiskneme." } },
       { "@type": "Question", "name": "Jak dlouho trvá výroba?",
         "acceptedAnswer": { "@type": "Answer", "text": "Záleží na velikosti a počtu dílů a na aktuálním vytížení. Konkrétní termín vám sdělíme předem v cenové nabídce." } },
       { "@type": "Question", "name": "Kolik stojí 3D tisk?",
@@ -329,11 +329,34 @@
       background: rgba(255,255,255,0.04);
     }
 
+/* fotky z galerie v úvodu – lehce natočené karty, odkaz na #ukazky */
+    .hero-shots { display: flex; justify-content: center; align-items: flex-end; gap: 1.1rem; margin-top: 3.2rem; text-decoration: none; }
+    .shot {
+      margin: 0; width: 168px; aspect-ratio: 4 / 5; padding: 6px; border-radius: 16px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45); transition: transform 0.35s, box-shadow 0.35s;
+    }
+    .shot.wide { width: 236px; aspect-ratio: 4 / 3; }
+    .shot img { width: 100%; height: 100%; object-fit: cover; border-radius: 11px; display: block; }
+    .shot:nth-child(1) { transform: rotate(-6deg) translateY(10px); }
+    .shot:nth-child(2) { transform: rotate(-2deg); }
+    .shot:nth-child(3) { transform: rotate(3deg); }
+    .shot:nth-child(4) { transform: rotate(7deg) translateY(12px); }
+    .hero-shots:hover .shot, .hero-shots:focus-visible .shot { transform: rotate(0) translateY(-6px); box-shadow: 0 24px 50px rgba(79,123,239,0.25); }
+    .hero-shots:focus-visible { outline: 2px solid var(--blue); outline-offset: 8px; border-radius: 16px; }
+    @media (max-width: 700px) {
+      .hero-shots { gap: 0.5rem; margin-top: 2.4rem; }
+      .shot { width: 20vw; padding: 4px; border-radius: 12px; }
+      .shot.wide { width: 28vw; }
+      .shot img { border-radius: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .shot { transition: none; } }
+
     .hero-stats {
       display: flex;
       justify-content: center;
       gap: 3rem;
-      margin-top: 4rem;
+      margin-top: 2.8rem;
       flex-wrap: wrap;
     }
 
@@ -863,6 +886,8 @@
       font-size: 0.75rem; color: var(--muted);
     }
     .fi-print label { display: flex; flex-direction: column; gap: 0.2rem; }
+    .fi-print.fi-sketch { display: flex; align-items: center; gap: 0.75rem; grid-template-columns: none; line-height: 1.45; }
+    .fi-sketch img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; flex: none; border: 1px solid var(--border); }
     .form-group .fi-print select { padding: 0.4rem 0.5rem; font-size: 0.8rem; width: 100%; min-width: 0; }
     .form-group .fi-print select:invalid { color: var(--muted); border-color: rgba(250,204,21,0.45); }
     @media (max-width: 600px) { .fi-print { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -1150,6 +1175,12 @@
       <a href="#naceneni" class="btn-primary">Nahrát soubor a získat cenu</a>
       <a href="#jak-to-funguje" class="btn-secondary">Jak to funguje →</a>
     </div>
+    <a href="#ukazky" class="hero-shots" aria-label="Ukázky naší práce – přejít do galerie">
+      <figure class="shot wide"><img src="/galerie/cedulka-forbody-nahled.webp" width="720" height="540" alt="Firemní cedulka s vystouplým 3D písmem" decoding="async" style="object-position:50% 50%" /></figure>
+      <figure class="shot"><img src="/galerie/model-reaktoru-nahled.webp" width="540" height="720" alt="Výukový model reaktoru v řezu" decoding="async" style="object-position:50% 45%" /></figure>
+      <figure class="shot"><img src="/galerie/forma-svicka-plastev-nahled.webp" width="540" height="720" alt="Forma na svíčku z včelího vosku" decoding="async" style="object-position:50% 50%" /></figure>
+      <figure class="shot"><img src="/galerie/popisky-rozvadec-nahled.webp" width="540" height="720" alt="Popisky do elektrorozvaděče" decoding="async" style="object-position:50% 30%" /></figure>
+    </a>
     <div class="hero-stats">
       <div class="stat">
         <div class="stat-num">24 h</div>
@@ -1355,7 +1386,7 @@
       <div class="step-num" data-n="01" aria-hidden="true"></div>
       <div class="step-icon">✏️</div>
       <h3 class="step-title">Pošlete podklady</h3>
-      <p class="step-desc">Stačí náčrt na papíře, fotka, rozměry nebo slovní popis. Čím více informací, tím přesnější model.</p>
+      <p class="step-desc">Stačí náčrt na papíře, výkres, fotka dílu, rozměry nebo slovní popis. Náčrt nebo fotku nahrajte rovnou do <a href="#naceneni">poptávky</a>. Čím více informací, tím přesnější model.</p>
     </div>
     <div class="step-card reveal">
       <div class="step-num" data-n="02" aria-hidden="true"></div>
@@ -1492,7 +1523,7 @@
   <div class="faq-list reveal">
     <div class="faq-item">
       <button type="button" class="faq-q" aria-expanded="false">Jaké formáty souborů přijímáte? <span aria-hidden="true">+</span></button>
-      <div class="faq-a"><p>Přijímáme STL, STEP (STP), OBJ a 3MF. Pokud nemáte 3D soubor, nabízíme také službu 3D modelování na zakázku.</p></div>
+      <div class="faq-a"><p>Přijímáme 3D soubory STL, STEP (STP), OBJ a 3MF. Pokud 3D soubor nemáte, nahrajte do formuláře náčrt, výkres nebo fotku dílu (JPG, PNG, HEIC nebo PDF) – model podle nich nakreslíme a pak vytiskneme.</p></div>
     </div>
     <div class="faq-item">
       <button type="button" class="faq-q" aria-expanded="false">Jak dlouho trvá výroba? <span aria-hidden="true">+</span></button>
@@ -1504,7 +1535,7 @@
     </div>
     <div class="faq-item">
       <button type="button" class="faq-q" aria-expanded="false">Nemám 3D model — co mám udělat? <span aria-hidden="true">+</span></button>
-      <div class="faq-a"><p>Nevadí! Nabízíme 3D modelování na zakázku. Stačí nám poslat náčrt, fotku nebo popsat, co potřebujete — model vytvoříme za vás a pak rovnou vytiskneme.</p></div>
+      <div class="faq-a"><p>Nevadí! Nabízíme 3D modelování na zakázku. Náčrt na papíře, výkres nebo fotku dílu nahrajte rovnou do poptávkového formuláře (stačí vyfotit mobilem) a připište rozměry — model vytvoříme za vás a pak rovnou vytiskneme.</p></div>
     </div>
     <div class="faq-item">
       <button type="button" class="faq-q" aria-expanded="false">Jak probíhá platba? <span aria-hidden="true">+</span></button>
@@ -1578,16 +1609,16 @@
     </div>
     <div class="form-group">
       <label for="message">Popis objednávky</label>
-      <textarea id="message" name="message" rows="4" placeholder="Popište, co potřebujete vytisknout, barvu, rozměry, termín..."></textarea>
+      <textarea id="message" name="message" rows="4" placeholder="Popište, co potřebujete vytisknout nebo nakreslit, rozměry, barvu, termín… U náčrtu připište hlavní rozměry v mm."></textarea>
     </div>
     <div class="form-group">
-      <span class="form-label">3D soubory <small>(nepovinné)</small></span>
+      <span class="form-label">Soubory – 3D model, náčrt nebo fotka <small>(nepovinné)</small></span>
       <label class="file-drop" id="fileDrop" for="fileUpload">
-        <input type="file" id="fileUpload" class="sr-only" accept=".stl,.step,.stp,.obj,.3mf" multiple />
+        <input type="file" id="fileUpload" class="sr-only" accept=".stl,.step,.stp,.obj,.3mf,.jpg,.jpeg,.png,.webp,.heic,.heif,.pdf,image/*,application/pdf" multiple />
         <div class="upload-icon">☁️</div>
-        <div class="upload-title">Přetáhněte soubory sem</div>
+        <div class="upload-title">Přetáhněte sem 3D soubory, náčrt nebo fotku</div>
         <p class="upload-sub">nebo klikněte pro výběr ze zařízení – můžete vybrat i více souborů najednou</p>
-        <p class="supported">STL · STEP · OBJ · 3MF · až 10 souborů, dohromady max. 10 MB<br />U souborů STL, OBJ a 3MF hned uvidíte 3D náhled a orientační cenu<br />U každého souboru pak vyberete výšku vrstvy, perimetry, výplň a barvu</p>
+        <p class="supported">3D soubory STL · STEP · OBJ · 3MF<br /><strong>Nemáte 3D model?</strong> Nahrajte náčrt, výkres nebo fotku dílu (JPG · PNG · HEIC · PDF) – nakreslíme ho za vás<br />Až 10 souborů, dohromady max. 10 MB (velké fotky z mobilu zmenšíme samy)<br />U souborů STL, OBJ a 3MF hned uvidíte 3D náhled a orientační cenu<br />U každého 3D souboru pak vyberete výšku vrstvy, perimetry, výplň a barvu</p>
       </label>
       <p id="fileInfo" class="file-info" role="status" hidden></p>
       <ul class="file-list" id="fileList" hidden></ul>
@@ -1762,7 +1793,25 @@
   // FormSubmit bere víc příloh jen jako samostatná pole a dohromady nejvýš 10 MB.
   const MAX_FILES = 10;
   const MAX_TOTAL_MB = 10;
-  const ALLOWED_EXT = ['stl', 'step', 'stp', 'obj', '3mf'];
+  const MODEL_EXT = ['stl', 'step', 'stp', 'obj', '3mf'];
+  // náčrty, výkresy a fotky dílů k nakreslení (3D modelování)
+  const SKETCH_EXT = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'pdf'];
+  const ALLOWED_EXT = [...MODEL_EXT, ...SKETCH_EXT];
+  // Velkou fotku zmenšit na delší stranu 2400 px (JPEG), aby se vešla do limitu příloh; HEIC a PDF zůstanou
+  function shrinkImage(file) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!['jpg', 'jpeg', 'png', 'webp'].includes(ext) || file.size < 1.5 * 1024 * 1024 || !window.createImageBitmap) return Promise.resolve(file);
+    return createImageBitmap(file).then(bmp => {
+      const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); // průhledné PNG na bílé pozadí
+      x.drawImage(bmp, 0, 0, c.width, c.height);
+      return new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    }).then(b => (b && b.size < file.size ? new File([b], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file))
+      .catch(() => file);
+  }
   const { CALC, csNum, parseSTL, parseModel, PREVIEW_EXT, measure, estimate, listHandoff, removeHandoff, clearHandoff, printLabel, fillPrintSelects, readPrint, validColor, colorLabel, colorRgb, fillColorSelect, setCartCount, createViewer } = window.Sulc3D;
   const form = document.getElementById('contactForm');
   const fileUpload = document.getElementById('fileUpload');
@@ -1793,11 +1842,17 @@
   // opts: { qty, factor, multi, handoffId, print, fixedPrint, color } – u modelů předaných z konfigurátoru
   // print: nastavení tisku (vrstva, perimetry, výplň); fixedPrint: konfigurátor ho určuje sám (lithofan)
   function addFiles(list, opts = {}) {
+    // fotky nejdřív zmenšit (asynchronně), pak teprve přidat
+    if (!opts.shrunk && list.some(f => SKETCH_EXT.includes(f.name.split('.').pop().toLowerCase()))) {
+      fileUpload.value = '';
+      Promise.all(list.map(shrinkImage)).then(done => addFiles(done, { ...opts, shrunk: true }));
+      return;
+    }
     const errors = [];
     for (const file of list) {
       const ext = file.name.split('.').pop().toLowerCase();
       if (!ALLOWED_EXT.includes(ext)) {
-        errors.push(`${file.name}: nepodporovaný formát, nahrajte prosím STL, STEP, OBJ nebo 3MF.`);
+        errors.push(`${file.name}: nepodporovaný formát. Nahrajte prosím 3D soubor (STL, STEP, OBJ, 3MF), nebo náčrt či fotku (JPG, PNG, HEIC, PDF).`);
       } else if (items.length >= MAX_FILES) {
         errors.push(`Najednou jde poslat nejvýš ${MAX_FILES} souborů, další pošlete prosím e-mailem.`);
         break;
@@ -1807,7 +1862,7 @@
         const it = {
           file, ext, qty: opts.qty || Math.max(1, parseInt(qtyInput.value, 10) || 1),
           factor: opts.factor || 1, multi: !!opts.multi, handoffId: opts.handoffId || null,
-          print: opts.print || null, fixedPrint: !!opts.fixedPrint, color: validColor(opts.color), color2: validColor(opts.color2),
+          print: opts.print || null, fixedPrint: !!opts.fixedPrint, sketch: SKETCH_EXT.includes(ext), color: validColor(opts.color), color2: validColor(opts.color2),
           pos: null, model: null, failed: false
         };
         items.push(it);
@@ -1825,7 +1880,14 @@
     renderList();
   }
 
+  // s náčrtem jde i o modelování – přepnout službu, pokud zákazník nechal výchozí „3D tisk“
+  function syncService() {
+    const sel = document.getElementById('sluzba');
+    if (items.some(i => i.sketch) && sel.value === '3D tisk na zakázku') sel.value = '3D tisk + modelování';
+  }
+
   function removeItem(it) {
+    if (it.thumb) URL.revokeObjectURL(it.thumb);
     items = items.filter(i => i !== it);
     if (it.handoffId) removeHandoff(it.handoffId);
     if (active === it) active = items.find(i => i.model) || null;
@@ -1865,7 +1927,16 @@
       // nastavení tisku u každého souboru – povinné (prázdná volba + required zastaví odeslání)
       const printBox = document.createElement('div');
       printBox.className = 'fi-print';
-      if (it.fixedPrint) {
+      if (it.sketch) {
+        printBox.classList.add('fi-sketch');
+        if (/^image\/(jpeg|png|webp)$/.test(it.file.type)) {
+          const img = document.createElement('img');
+          img.src = it.thumb || (it.thumb = URL.createObjectURL(it.file));
+          img.alt = '';
+          printBox.append(img);
+        }
+        printBox.append('Náčrt / výkres / fotka – díl podle něj nakreslíme v CAD a v nabídce pošleme cenu za modelování i tisk. Do popisu prosím připište hlavní rozměry.');
+      } else if (it.fixedPrint) {
         printBox.textContent = 'Nastavení tisku určí konfigurátor (jemné vrstvy, plná výplň).';
       } else {
         const sel = {};
@@ -1895,6 +1966,7 @@
     fileList.hidden = fileHint.hidden = !items.length;
     kusuGroup.hidden = qtyInput.disabled = items.length > 0;
     setCartCount(items.length);
+    syncService();
     refresh();
   }
 
@@ -1902,6 +1974,14 @@
   function refresh() {
     let lo = 0, hi = 0, priced = 0;
     const lines = items.map((it, i) => {
+      if (it.sketch) {
+        it.est = null;
+        it.meta.classList.remove('warn');
+        it.meta.textContent = `${mb(it.file.size)} · náčrt k nakreslení – cenu pošleme v nabídce`;
+        it.row.classList.toggle('active', false);
+        it.row.querySelector('.fi-name').disabled = true;
+        return `${i + 1}) ${it.file.name} – náčrt / výkres / fotka k nakreslení (3D modelování), ${it.qty} ks`;
+      }
       const head = `${i + 1}) ${it.file.name} – ${it.qty} ks, ` + (it.fixedPrint ? 'tisk podle konfigurátoru' : printLabel(it.print)) + (it.color ? `, barva ${colorLabel(it.color)}` : '') + (it.color2 ? `, písmo ${colorLabel(it.color2)}` : '');
       const std = !it.print && !it.fixedPrint ? ' (pro standardní tisk, vyberte nastavení)' : '';
       it.row.classList.toggle('active', it === active);
