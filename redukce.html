@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Redukce na trubky a hadice na míru – 3D tisk | sulc3d.cz</title>
-  <meta name="description" content="Konfigurátor redukcí na trubky a hadice. Zadejte průměry, prohlédněte si 3D náhled s orientační cenou a pošlete nezávaznou poptávku." />
+  <title>Redukce na trubky, hadice a hranaté kanály na míru – 3D tisk | sulc3d.cz</title>
+  <meta name="description" content="Konfigurátor redukcí na trubky, hadice i hranaté kanály – kruh na kruh, kruh na obdélník nebo čtverec. Zadejte rozměry, prohlédněte si 3D náhled s orientační cenou a pošlete nezávaznou poptávku." />
   <meta name="theme-color" content="#080c14" />
   <link rel="canonical" href="https://sulc3d.cz/redukce" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -36,7 +36,7 @@
 <header>
   <div class="section-tag">Konfigurátor</div>
   <h1>Redukce na trubky<br /><span class="grad-text">a hadice na míru</span></h1>
-  <p class="lead">Zadejte průměry obou konců. Hned uvidíte 3D náhled, řez a orientační cenu — a jedním kliknutím pošlete poptávku.</p>
+  <p class="lead">Zadejte rozměry obou konců – kulatých i hranatých. Hned uvidíte 3D náhled, řez a orientační cenu — a jedním kliknutím pošlete poptávku.</p>
 </header>
 
 <main>
@@ -45,8 +45,29 @@
   <form class="panel" id="cfg" novalidate>
     <fieldset>
       <legend>Konec A</legend>
-      <div class="row">
+      <div class="field">
+        <label for="tA">Tvar</label>
+        <select id="tA">
+          <option value="circle" selected>Kruh (trubka, hadice)</option>
+          <option value="rect">Obdélník nebo čtverec (hranatý kanál, profil)</option>
+        </select>
+      </div>
+      <div class="row three" id="boxA" hidden>
         <div class="field">
+          <label for="sA">Šířka (mm)</label>
+          <input type="number" id="sA" value="100" min="6" max="225" step="0.1" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label for="vA">Výška (mm)</label>
+          <input type="number" id="vA" value="50" min="6" max="225" step="0.1" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label for="kA">Zaoblení rohů (mm)</label>
+          <input type="number" id="kA" value="2" min="0" max="100" step="0.5" inputmode="decimal" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="field" id="circA">
           <label for="dA">Průměr (mm)</label>
           <input type="number" id="dA" value="50" min="4" max="230" step="0.1" inputmode="decimal" />
         </div>
@@ -58,8 +79,8 @@
       <div class="field">
         <label for="mA">Připojení</label>
         <select id="mA">
-          <option value="na">Nasadí se na trubku (zvenku)</option>
-          <option value="do">Zasune se do trubky nebo hadice</option>
+          <option value="na">Nasadí se zvenku (na trubku nebo kanál)</option>
+          <option value="do">Zasune se dovnitř (do trubky, hadice nebo kanálu)</option>
         </select>
         <small id="hA"></small>
       </div>
@@ -67,8 +88,29 @@
 
     <fieldset>
       <legend>Konec B</legend>
-      <div class="row">
+      <div class="field">
+        <label for="tB">Tvar</label>
+        <select id="tB">
+          <option value="circle" selected>Kruh (trubka, hadice)</option>
+          <option value="rect">Obdélník nebo čtverec (hranatý kanál, profil)</option>
+        </select>
+      </div>
+      <div class="row three" id="boxB" hidden>
         <div class="field">
+          <label for="sB">Šířka (mm)</label>
+          <input type="number" id="sB" value="100" min="6" max="225" step="0.1" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label for="vB">Výška (mm)</label>
+          <input type="number" id="vB" value="50" min="6" max="225" step="0.1" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label for="kB">Zaoblení rohů (mm)</label>
+          <input type="number" id="kB" value="2" min="0" max="100" step="0.5" inputmode="decimal" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="field" id="circB">
           <label for="dB">Průměr (mm)</label>
           <input type="number" id="dB" value="32" min="4" max="230" step="0.1" inputmode="decimal" />
         </div>
@@ -80,8 +122,8 @@
       <div class="field">
         <label for="mB">Připojení</label>
         <select id="mB">
-          <option value="na">Nasadí se na trubku (zvenku)</option>
-          <option value="do" selected>Zasune se do trubky nebo hadice</option>
+          <option value="na">Nasadí se zvenku (na trubku nebo kanál)</option>
+          <option value="do" selected>Zasune se dovnitř (do trubky, hadice nebo kanálu)</option>
         </select>
         <small id="hB"></small>
       </div>
@@ -104,7 +146,7 @@
         </div>
       </div>
       <div class="field">
-        <small>Přechod je délka kuželové části mezi konci. Vůle je rezerva na průměru, aby šel díl nasadit; pro těsnější spoj ji zmenšete.</small>
+        <small>Přechod je délka části mezi konci (kužel, nebo plynulý přechod z kruhu na obdélník). Vůle je rezerva na průměru, aby šel díl nasadit; pro těsnější spoj ji zmenšete.</small>
       </div>
     </fieldset>
 
@@ -153,8 +195,8 @@
     <svg id="section" class="section-svg" viewBox="0 0 320 150" role="img" aria-label="Řez redukcí"></svg>
 
     <div class="results">
-      <div class="res-row"><span>Konec A – vnitřní / vnější Ø</span><strong id="rA">–</strong></div>
-      <div class="res-row"><span>Konec B – vnitřní / vnější Ø</span><strong id="rB">–</strong></div>
+      <div class="res-row"><span>Konec A – vnitřek / vnějšek</span><strong id="rA">–</strong></div>
+      <div class="res-row"><span>Konec B – vnitřek / vnějšek</span><strong id="rB">–</strong></div>
       <div class="res-row"><span>Celková délka</span><strong id="rLen">–</strong></div>
       <div class="res-row"><span>Odhad hmotnosti</span><strong id="rWeight">–</strong></div>
       <div class="price">
@@ -211,11 +253,16 @@
   const printSel = { layer: $('vrstva'), perimeters: $('perimetry'), infill: $('vypln') };
   fillPrintSelects(printSel, null);
   fillColorSelect($('barva'), '');
-  const SEGMENTS = 96;
-  const MODES = { na: 'nasadí se na trubku', do: 'zasune se do trubky' };
+  const MODES = { na: 'nasadí se zvenku', do: 'zasune se dovnitř' };
   const HINTS = {
-    na: 'Zadejte vnější průměr trubky, na kterou se redukce nasadí.',
-    do: 'Zadejte vnitřní průměr trubky nebo hadice, do které se redukce zasune.'
+    circle: {
+      na: 'Zadejte vnější průměr trubky, na kterou se redukce nasadí.',
+      do: 'Zadejte vnitřní průměr trubky nebo hadice, do které se redukce zasune.'
+    },
+    rect: {
+      na: 'Zadejte vnější rozměr kanálu nebo profilu, na který se redukce nasadí.',
+      do: 'Zadejte vnitřní rozměr kanálu nebo profilu, do kterého se redukce zasune.'
+    }
   };
   const num = id => parseFloat(String($(id).value).replace(',', '.'));
   const mm = v => csNum(v, Number.isInteger(Math.round(v * 10) / 10) ? 0 : 1);
@@ -223,81 +270,144 @@
   let transitionTouched = false;
   let current = null; // poslední platný model { pos, name }
 
-  // Vnitřní a vnější poloměr konce podle způsobu připojení
-  function endRadii(d, mode, wall, gap) {
-    if (mode === 'na') { const ri = (d + gap) / 2; return { ri, ro: ri + wall }; }
-    const ro = (d - gap) / 2;
-    return { ri: ro - wall, ro };
+  // ── Obrysy konců ──
+  // Obrys je { kind: 'circle', r } nebo { kind: 'rect', w, h, r }; radius(θ) vrací bod na obrysu ve směru θ.
+  function rayPoint(c, a) {
+    const dx = Math.cos(a), dy = Math.sin(a);
+    if (c.kind === 'circle') return [c.r * dx, c.r * dy];
+    const hw = c.w / 2, hh = c.h / 2, r = Math.max(0, Math.min(c.r, hw, hh));
+    if (Math.abs(dx) > 1e-12) {
+      const t = hw / Math.abs(dx), y = t * dy;
+      if (Math.abs(y) <= hh - r + 1e-9) return [t * dx, y];
+    }
+    if (Math.abs(dy) > 1e-12) {
+      const t = hh / Math.abs(dy), x = t * dx;
+      if (Math.abs(x) <= hw - r + 1e-9) return [x, t * dy];
+    }
+    // zaoblený roh: průsečík paprsku s kružnicí rohu
+    const cx = Math.sign(dx) * (hw - r), cy = Math.sign(dy) * (hh - r);
+    const b = dx * cx + dy * cy, t = b + Math.sqrt(Math.max(0, b * b - (cx * cx + cy * cy) + r * r));
+    return [t * dx, t * dy];
+  }
+  // Úhly, ve kterých musí obdélník mít vrchol (rohy a navázání oblouků), aby obrys seděl přesně
+  function keyAngles(c) {
+    if (c.kind === 'circle') return [];
+    const hw = c.w / 2, hh = c.h / 2, r = Math.max(0, Math.min(c.r, hw, hh)), out = [];
+    for (const [x, y] of [[hw, hh - r], [hw - r, hh], [hw, hh]]) {
+      for (const [sx, sy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
+        let a = Math.atan2(sy * y, sx * x);
+        if (a < 0) a += 2 * Math.PI;
+        out.push(a);
+      }
+    }
+    return out;
+  }
+  const label = c => c.kind === 'circle' ? `Ø ${mm(c.r * 2)}` : `${mm(c.w)} × ${mm(c.h)}`;
+  const offset = (c, s) => c.kind === 'circle' ? { kind: 'circle', r: c.r + s }
+    : { kind: 'rect', w: c.w + 2 * s, h: c.h + 2 * s, r: Math.max(0, c.r + s) };
+
+  // Vnitřní a vnější obrys konce podle tvaru a způsobu připojení
+  function endShape(e, wall, gap) {
+    const base = e.kind === 'circle' ? { kind: 'circle', r: e.d / 2 } : { kind: 'rect', w: e.w, h: e.h, r: e.k };
+    if (e.mode === 'na') { const inner = offset(base, gap / 2); return { inner, outer: offset(inner, wall) }; }
+    const outer = offset(base, -gap / 2);
+    return { inner: offset(outer, -wall), outer };
+  }
+  const minSize = c => c.kind === 'circle' ? 2 * c.r : Math.min(c.w, c.h);
+
+  function readEnd(E) {
+    const kind = $('t' + E).value;
+    $('box' + E).hidden = kind !== 'rect';
+    $('circ' + E).hidden = kind !== 'circle';
+    $('h' + E).textContent = HINTS[kind][$('m' + E).value];
+    return { kind, d: num('d' + E), w: num('s' + E), h: num('v' + E), k: num('k' + E), len: num('l' + E), mode: $('m' + E).value };
   }
 
   function readParams() {
-    const p = {
-      dA: num('dA'), lA: num('lA'), mA: $('mA').value,
-      dB: num('dB'), lB: num('lB'), mB: $('mB').value,
-      lT: num('lT'), wall: num('wall'), gap: num('gap')
-    };
+    const p = { A: readEnd('A'), B: readEnd('B'), lT: num('lT'), wall: num('wall'), gap: num('gap') };
     const errors = [], warnings = [];
     const range = (v, lo, hi, name) => {
       if (!(v >= lo && v <= hi)) errors.push(`${name} musí být v rozmezí ${mm(lo)}–${mm(hi)} mm.`);
     };
-    range(p.dA, 4, 230, 'Průměr konce A');
-    range(p.dB, 4, 230, 'Průměr konce B');
-    range(p.lA, 5, 150, 'Délka konce A');
-    range(p.lB, 5, 150, 'Délka konce B');
+    for (const E of ['A', 'B']) {
+      const e = p[E];
+      if (e.kind === 'circle') range(e.d, 4, 230, `Průměr konce ${E}`);
+      else {
+        range(e.w, 6, 225, `Šířka konce ${E}`); range(e.h, 6, 225, `Výška konce ${E}`); range(e.k, 0, 100, `Zaoblení rohů konce ${E}`);
+        if (e.k > Math.min(e.w, e.h) / 2) errors.push(`Konec ${E}: zaoblení rohů může být nejvýš polovina kratší strany (${mm(Math.min(e.w, e.h) / 2)} mm).`);
+      }
+      range(e.len, 5, 150, `Délka konce ${E}`);
+    }
     range(p.lT, 0, 150, 'Délka přechodu');
     range(p.wall, 0.8, 8, 'Tloušťka stěny');
     range(p.gap, 0, 2, 'Vůle');
     if (errors.length) return { p, errors, warnings };
 
-    p.A = endRadii(p.dA, p.mA, p.wall, p.gap);
-    p.B = endRadii(p.dB, p.mB, p.wall, p.gap);
-    p.length = p.lA + p.lT + p.lB;
-    [['A', p.A], ['B', p.B]].forEach(([name, e]) => {
-      if (e.ri < 1.5) errors.push(`Konec ${name}: po odečtení stěny nezbývá průchod. Zmenšete tloušťku stěny, nebo konec nasaďte na trubku zvenku.`);
+    p.SA = endShape(p.A, p.wall, p.gap);
+    p.SB = endShape(p.B, p.wall, p.gap);
+    p.length = p.A.len + p.lT + p.B.len;
+    [['A', p.SA], ['B', p.SB]].forEach(([name, s]) => {
+      if (minSize(s.inner) < 3) errors.push(`Konec ${name}: po odečtení stěny nezbývá průchod. Zmenšete tloušťku stěny, nebo konec nasaďte zvenku.`);
     });
-    const step = Math.max(Math.abs(p.A.ro - p.B.ro), Math.abs(p.A.ri - p.B.ri));
+    const step = transitionStep(p.SA, p.SB);
     if (p.lT < step) warnings.push(`Přechod je strmý a tisk by potřeboval podpory. Doporučujeme délku přechodu alespoň ${Math.ceil(step)} mm.`);
     if (p.wall < 1.2) warnings.push('Stěna pod 1,2 mm je křehká. Pro běžné použití doporučujeme 1,6–2,4 mm.');
     return { p, errors, warnings };
   }
 
-  // Rotační těleso: vnější a vnitřní plášť + dvě čela
-  function buildMesh(p) {
-    const z = [0, p.lA, p.lA + p.lT, p.length];
-    const ro = [p.A.ro, p.A.ro, p.B.ro, p.B.ro];
-    const ri = [p.A.ri, p.A.ri, p.B.ri, p.B.ri];
-    const out = [];
-    const pt = (r, a, h) => [r * Math.cos(a), r * Math.sin(a), h];
-    const tri = (a, b, c) => out.push(...a, ...b, ...c);
-    for (let i = 0; i < SEGMENTS; i++) {
-      // poslední segment se vrací přesně na úhel 0, aby šev plynule navazoval
-      const a0 = i / SEGMENTS * 2 * Math.PI, a1 = ((i + 1) % SEGMENTS) / SEGMENTS * 2 * Math.PI;
-      for (let j = 0; j < 3; j++) {
-        if (z[j] === z[j + 1] && ro[j] === ro[j + 1] && ri[j] === ri[j + 1]) continue;
-        // vnější plášť (normála ven)
-        tri(pt(ro[j], a0, z[j]), pt(ro[j], a1, z[j]), pt(ro[j + 1], a1, z[j + 1]));
-        tri(pt(ro[j], a0, z[j]), pt(ro[j + 1], a1, z[j + 1]), pt(ro[j + 1], a0, z[j + 1]));
-        // vnitřní plášť (normála k ose)
-        tri(pt(ri[j], a0, z[j]), pt(ri[j + 1], a1, z[j + 1]), pt(ri[j], a1, z[j]));
-        tri(pt(ri[j], a0, z[j]), pt(ri[j + 1], a0, z[j + 1]), pt(ri[j + 1], a1, z[j + 1]));
+  // Největší vodorovný posun stěny v přechodu (pro tisk bez podpor má být přechod aspoň takhle dlouhý)
+  function transitionStep(a, b) {
+    let m = 0;
+    for (let k = 0; k < 360; k += 2) {
+      const t = k * Math.PI / 180;
+      for (const [p, q] of [[a.outer, b.outer], [a.inner, b.inner]]) {
+        const u = rayPoint(p, t), v = rayPoint(q, t);
+        m = Math.max(m, Math.hypot(u[0] - v[0], u[1] - v[1]));
       }
-      // spodní čelo (−Z) a horní čelo (+Z)
-      tri(pt(ro[0], a0, 0), pt(ri[0], a1, 0), pt(ro[0], a1, 0));
-      tri(pt(ro[0], a0, 0), pt(ri[0], a0, 0), pt(ri[0], a1, 0));
-      tri(pt(ro[3], a0, p.length), pt(ro[3], a1, p.length), pt(ri[3], a1, p.length));
-      tri(pt(ro[3], a0, p.length), pt(ri[3], a1, p.length), pt(ri[3], a0, p.length));
+    }
+    return m;
+  }
+
+  // Trubka z řezů: vnější a vnitřní plášť + dvě čela. Všechny obrysy se vzorkují ve stejných úhlech.
+  function buildMesh(p) {
+    const shapes = [p.SA.outer, p.SA.inner, p.SB.outer, p.SB.inner];
+    const set = new Set();
+    const N = 144;
+    for (let k = 0; k < N; k++) set.add(+(k / N * 2 * Math.PI).toFixed(9));
+    shapes.forEach(c => keyAngles(c).forEach(a => set.add(+a.toFixed(9))));
+    const angles = [...set].sort((x, y) => x - y);
+    const loop = (c, z) => angles.map(a => { const q = rayPoint(c, a); return [q[0], q[1], z]; });
+    const z = [0, p.A.len, p.A.len + p.lT, p.length];
+    const O = [loop(p.SA.outer, z[0]), loop(p.SA.outer, z[1]), loop(p.SB.outer, z[2]), loop(p.SB.outer, z[3])];
+    const I = [loop(p.SA.inner, z[0]), loop(p.SA.inner, z[1]), loop(p.SB.inner, z[2]), loop(p.SB.inner, z[3])];
+    const n = angles.length, out = [];
+    const quad = (a, b, c, d) => out.push(...a, ...b, ...c, ...a, ...c, ...d);
+    for (let j = 0; j < 3; j++) {
+      if (z[j] === z[j + 1]) continue;
+      for (let k = 0; k < n; k++) {
+        const k1 = (k + 1) % n;
+        quad(O[j][k], O[j][k1], O[j + 1][k1], O[j + 1][k]);   // vnější plášť
+        quad(I[j][k], I[j + 1][k], I[j + 1][k1], I[j][k1]);   // vnitřní plášť
+      }
+    }
+    for (let k = 0; k < n; k++) {
+      const k1 = (k + 1) % n;
+      quad(O[0][k], I[0][k], I[0][k1], O[0][k1]);             // spodní čelo
+      quad(O[3][k], O[3][k1], I[3][k1], I[3][k]);             // horní čelo
     }
     return new Float32Array(out);
   }
 
-  // Podélný řez (konec A vlevo, konec B vpravo)
+  // Podélný řez rovinou XZ (konec A vlevo, konec B vpravo)
   function drawSection(p) {
     const W = 320, H = 150, pad = 22;
-    const maxR = Math.max(p.A.ro, p.B.ro);
+    const half = c => rayPoint(c, 0)[0];
+    const ro = [half(p.SA.outer), half(p.SA.outer), half(p.SB.outer), half(p.SB.outer)];
+    const ri = [half(p.SA.inner), half(p.SA.inner), half(p.SB.inner), half(p.SB.inner)];
+    const maxR = Math.max(...ro);
     const s = Math.min((W - 2 * pad) / p.length, (H - 2 * pad) / (2 * maxR));
     const x0 = (W - p.length * s) / 2, cy = H / 2;
-    const z = [0, p.lA, p.lA + p.lT, p.length];
-    const ro = [p.A.ro, p.A.ro, p.B.ro, p.B.ro], ri = [p.A.ri, p.A.ri, p.B.ri, p.B.ri];
+    const z = [0, p.A.len, p.A.len + p.lT, p.length];
     const wallPath = sign => {
       const pts = z.map((v, i) => [x0 + v * s, cy - sign * ro[i] * s])
         .concat(z.map((v, i) => [x0 + v * s, cy - sign * ri[i] * s]).reverse());
@@ -311,14 +421,11 @@
   }
 
   function update() {
-    $('hA').textContent = HINTS[$('mA').value];
-    $('hB').textContent = HINTS[$('mB').value];
-
     // dokud uživatel přechod neupraví, dopočítat ho tak, aby se tiskl bez podpor
     if (!transitionTouched) {
       const w = num('wall'), g = num('gap');
-      const a = endRadii(num('dA'), $('mA').value, w, g), b = endRadii(num('dB'), $('mB').value, w, g);
-      const step = Math.max(Math.abs(a.ro - b.ro), Math.abs(a.ri - b.ri));
+      const a = endShape(readEnd('A'), w, g), b = endShape(readEnd('B'), w, g);
+      const step = transitionStep(a, b);
       if (isFinite(step)) $('lT').value = Math.min(150, Math.max(10, Math.ceil(step * 1.5)));
     }
 
@@ -329,17 +436,18 @@
     if (!print) warnings.push(`Vyberte výšku vrstvy, počet perimetrů a výplň – bez nich poptávku neodešlete. Cena je zatím pro standard (${printLabel(CALC.print.standard)}).`);
     const order = $('order');
     let est = null;
+    const endName = e => e.kind === 'circle' ? mm(e.d) : `${mm(e.w)}x${mm(e.h)}`;
     if (!errors.length) {
       const pos = buildMesh(p);
-      current = { pos, name: `redukce-${mm(p.dA)}-${mm(p.dB)}.stl`.replace(/,/g, '_') };
+      current = { pos, name: `redukce-${endName(p.A)}-${endName(p.B)}.stl`.replace(/,/g, '_') };
       const model = measure(pos);
       est = estimate(model, $('material').value, $('kusu').value, 1, print);
-      if (!est.fits) errors.push(`Redukce se nevejde do tiskového prostoru ${CALC.maxSize.join(' × ')} mm. Zmenšete průměr nebo délku.`);
+      if (!est.fits) errors.push(`Redukce se nevejde do tiskového prostoru ${CALC.maxSize.join(' × ')} mm. Zmenšete rozměr nebo délku.`);
       if (viewer) viewer.setModel(pos, model, true);
       else $('canvas').hidden = true;
       drawSection(p);
-      $('rA').textContent = `${mm(p.A.ri * 2)} / ${mm(p.A.ro * 2)} mm`;
-      $('rB').textContent = `${mm(p.B.ri * 2)} / ${mm(p.B.ro * 2)} mm`;
+      $('rA').textContent = `${label(p.SA.inner)} / ${label(p.SA.outer)} mm`;
+      $('rB').textContent = `${label(p.SB.inner)} / ${label(p.SB.outer)} mm`;
       $('rLen').textContent = `${mm(p.length)} mm`;
       $('rWeight').textContent = est.weight + (est.qty > 1 ? ' / ks' : '');
       $('rPrice').textContent = est.price + (est.qty > 1 ? ` za ${est.qty} ks` : '');
@@ -358,10 +466,12 @@
       ['rWeight', 'rPrice'].forEach(id => { $(id).textContent = '–'; });
       return;
     }
-    const end = (name, d, mode, len, e) =>
-      `konec ${name}: Ø ${mm(d)} mm, ${MODES[mode]}, délka ${mm(len)} mm (vnitřní Ø ${mm(e.ri * 2)} / vnější Ø ${mm(e.ro * 2)} mm)`;
+    const end = (name, e, s) => (e.kind === 'circle'
+      ? `konec ${name}: kruh Ø ${mm(e.d)} mm`
+      : `konec ${name}: obdélník ${mm(e.w)} × ${mm(e.h)} mm (zaoblení rohů ${mm(e.k)} mm)`) +
+      `, ${MODES[e.mode]}, délka ${mm(e.len)} mm (vnitřek ${label(s.inner)} / vnějšek ${label(s.outer)} mm)`;
     const popis = 'Redukce z konfigurátoru – ' +
-      `${end('A', p.dA, p.mA, p.lA, p.A)}; ${end('B', p.dB, p.mB, p.lB, p.B)}; ` +
+      `${end('A', p.A, p.SA)}; ${end('B', p.B, p.SB)}; ` +
       `přechod ${mm(p.lT)} mm; stěna ${mm(p.wall)} mm; vůle ${csNum(p.gap, 2)} mm; celková délka ${mm(p.length)} mm. ` +
       (print ? `Tisk: ${printLabel(print)}. ` : '') + (color ? `Barva: ${colorLabel(color)}. ` : '') + `Orientační odhad: ${est.weight}, ${est.price}.`;
     const home = location.protocol === 'file:' ? 'index.html' : '/';
