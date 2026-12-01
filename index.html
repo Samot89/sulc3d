@@ -1138,7 +1138,7 @@
 
 <!-- ── NAVBAR ──────────────────────────────────────── -->
 <nav id="nav">
-  <a href="#" class="logo">SULC3D</a>
+  <a href="/" class="logo">SULC3D</a>
   <ul class="nav-links" id="navLinks">
     <li><a href="#jak-to-funguje">Jak to funguje</a></li>
     <li><a href="#technologie">Technologie</a></li>
@@ -1684,7 +1684,7 @@
 <footer id="kontakt">
   <div class="footer-grid">
     <div class="footer-brand">
-      <a href="#" class="logo">SULC3D</a>
+      <a href="/" class="logo">SULC3D</a>
       <p>FDM 3D tisk a modelování na zakázku.<br />Tomáš Šulc</p>
     </div>
     <div class="footer-col">
@@ -2150,6 +2150,15 @@
       </article>`).join('');
     document.getElementById('recenze').hidden = false;
   }).catch(() => {});
+</script>
+<script>
+  // Logo: na hlavní stránce jen plynule nahoru a adresa bez # (místo znovunačtení)
+  document.querySelectorAll('a.logo[href="/"]').forEach(a => a.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    history.replaceState(null, '', '/');
+  }));
 </script>
 <script>
   // Galerie ukázek: zvětšení fotky v <dialog>, šipky a klávesy ←/→, zavření Esc nebo kliknutím mimo
