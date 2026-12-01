@@ -43,6 +43,18 @@
       border-radius: 50px;
       text-decoration: none;
     }
+    .track {
+      display: flex; flex-direction: column; gap: 0.5rem; align-items: center;
+      background: rgba(79,123,239,0.08); border: 1px solid rgba(79,123,239,0.3); border-radius: 14px;
+      padding: 1.1rem 1rem; margin: -0.5rem 0 2rem; font-size: 0.95rem;
+    }
+    .track[hidden] { display: none; }
+    .track a { color: #8fa9f5; font-weight: 700; word-break: break-all; }
+    .track button {
+      background: none; border: 1px solid rgba(255,255,255,0.25); color: #e8eaf0; border-radius: 50px;
+      padding: 0.4rem 1rem; cursor: pointer; font: inherit; font-size: 0.85rem;
+    }
+    .track small { color: #7a869a; }
   </style>
 </head>
 <body>
@@ -50,8 +62,28 @@
     <div class="icon">✅</div>
     <h1>Děkujeme za poptávku!</h1>
     <p>Vaši zprávu jsme přijali. Do 24 hodin se vám ozveme s cenovou nabídkou na e-mail, který jste uvedli.</p>
+    <div class="track" id="track" hidden>
+      <strong>Stav zakázky můžete sledovat na tomto odkazu:</strong>
+      <a id="trackLink" href="#"></a>
+      <button type="button" id="copy">Zkopírovat odkaz</button>
+      <small>Uložte si ho – uvidíte na něm, kdy je zakázka naceněná, ve výrobě a hotová.</small>
+    </div>
     <a href="/" class="btn">Zpět na hlavní stránku</a>
   </main>
+  <script>
+    // číslo zakázky z odeslané poptávky (?z=…) → odkaz na sledování stavu
+    (function () {
+      const id = new URLSearchParams(location.search).get('z');
+      if (!id || !/^[a-z2-9]{10}$/.test(id)) return;
+      const url = location.origin + '/zakazka?id=' + id;
+      const a = document.getElementById('trackLink');
+      a.href = url; a.textContent = url.replace(/^https?:\/\//, '');
+      document.getElementById('track').hidden = false;
+      document.getElementById('copy').addEventListener('click', e => {
+        navigator.clipboard.writeText(url).then(() => { e.target.textContent = 'Zkopírováno ✓'; }).catch(() => {});
+      });
+    })();
+  </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8d2520cd4a5444ecb5fbdb09e1e10b39"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

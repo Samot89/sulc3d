@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /sprava
+Disallow: /zakazka
+Disallow: /api/
 
 Sitemap: https://sulc3d.cz/sitemap.xml

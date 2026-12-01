@@ -1,5 +1,6 @@
-// Cloudflare Worker: vlastní příjem poptávek (POST /api/poptavka) → e-mail přes Cloudflare Email Routing.
-// Vše ostatní obsluhují statické soubory (env.ASSETS). Když tohle selže, formulář sám zkusí FormSubmit.
+// Cloudflare Worker: vlastní příjem poptávek (POST /api/poptavka) → e-mail přes Cloudflare Email Routing,
+// zakázky v KV (sledování stavu /zakazka, správa /sprava, recenze). Vše mimo /api/ obsluhují statické soubory.
+// Když příjem poptávky selže, formulář sám zkusí FormSubmit.
 import { EmailMessage } from 'cloudflare:email';
 
 const TO = 'samot.sulc@seznam.cz';     // musí být ověřená cílová adresa v Email Routing
@@ -13,21 +14,176 @@ const FIELDS = [
   ['material', 'Materiál'], ['pocet_kusu', 'Počet kusů'], ['message', 'Popis'], ['odhad', 'Orientační odhad']
 ];
 
+// ── Zakázky (Cloudflare KV, binding ZAKAZKY) ──
+// klíč z:<id> → JSON zakázky; metadata pro rychlý přehled bez čtení každé položky
+// klíč r:<id> → recenze zákazníka k zakázce
+const SITE = 'https://sulc3d.cz';
+const TTL = 365 * 24 * 3600;           // údaje se mažou 12 měsíců po poslední změně (GDPR)
+const STATUSES = {
+  prijato: 'Přijato', naceneno: 'Naceněno', vyroba: 'Ve výrobě', hotovo: 'Hotovo', predano: 'Předáno', zruseno: 'Zrušeno'
+};
+const REVIEW_OK = ['hotovo', 'predano'];
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/poptavka') {
-      if (request.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
-      try {
+    const route = url.pathname;
+    if (!route.startsWith('/api/')) return env.ASSETS.fetch(request);
+    try {
+      if (route === '/api/poptavka') {
+        if (request.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
         return await handleInquiry(request, env);
-      } catch (err) {
-        console.error('poptavka selhala', err && err.stack || err);
-        return json({ ok: false, error: 'send' }, 502);
       }
+      if (route === '/api/zakazka' && request.method === 'GET') return await publicOrder(url, env);
+      if (route === '/api/recenze' && request.method === 'GET') return await publicReviews(env);
+      if (route === '/api/recenze' && request.method === 'POST') return await submitReview(request, env);
+      if (route.startsWith('/api/admin/')) {
+        if (!isAdmin(request, env)) return json({ ok: false, error: 'auth' }, 401);
+        if (route === '/api/admin/zakazky' && request.method === 'GET') return await adminList(env);
+        if (route === '/api/admin/zakazka' && request.method === 'POST') return await adminUpdate(request, env);
+        if (route === '/api/admin/recenze' && request.method === 'POST') return await adminReview(request, env);
+        if (route === '/api/admin/smazat' && request.method === 'POST') return await adminDelete(request, env);
+      }
+      return json({ ok: false, error: 'not_found' }, 404);
+    } catch (err) {
+      console.error('api selhalo', route, err && err.stack || err);
+      return json({ ok: false, error: 'server' }, route === '/api/poptavka' ? 502 : 500);
     }
-    return env.ASSETS.fetch(request);
   }
 };
+
+// Heslo správy je tajná proměnná ADMIN_KEY (Workers → sulc3d → Settings → Variables and Secrets)
+function isAdmin(request, env) {
+  const key = env.ADMIN_KEY || '';
+  const got = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (key.length < 12 || got.length !== key.length) return false;
+  let diff = 0;
+  for (let i = 0; i < key.length; i++) diff |= key.charCodeAt(i) ^ got.charCodeAt(i);
+  return diff === 0;
+}
+
+// Náhodné číslo zakázky: 10 znaků bez snadno zaměnitelných písmen
+function newId() {
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(10));
+  return [...b].map(x => abc[x % abc.length]).join('');
+}
+const validId = id => /^[a-z2-9]{10}$/.test(id || '');
+const firstName = n => (n || '').trim().split(/\s+/)[0] || '';
+
+async function saveOrder(env, o) {
+  await env.ZAKAZKY.put('z:' + o.id, JSON.stringify(o), {
+    expirationTtl: TTL,
+    metadata: { created: o.created, status: o.status, name: o.name, price: o.price || '' }
+  });
+}
+async function loadOrder(env, id) {
+  if (!validId(id)) return null;
+  const raw = await env.ZAKAZKY.get('z:' + id);
+  return raw ? JSON.parse(raw) : null;
+}
+
+// Veřejný stav zakázky: jen to, co může vidět kdokoli s odkazem (bez kontaktů)
+async function publicOrder(url, env) {
+  if (!env.ZAKAZKY) return json({ ok: false, error: 'off' }, 503);
+  const o = await loadOrder(env, url.searchParams.get('id'));
+  if (!o) return json({ ok: false, error: 'not_found' }, 404);
+  const review = await env.ZAKAZKY.get('r:' + o.id, 'json');
+  return json({
+    ok: true, id: o.id, created: o.created, name: firstName(o.name), status: o.status,
+    statusLabel: STATUSES[o.status], history: o.history, items: o.items, price: o.price || '', note: o.publicNote || '',
+    canReview: REVIEW_OK.includes(o.status) && !review, review: review ? { stars: review.stars, approved: review.approved } : null
+  });
+}
+
+async function publicReviews(env) {
+  if (!env.ZAKAZKY) return json({ ok: true, reviews: [] });
+  const raw = await env.ZAKAZKY.get('reviews:approved');
+  return json({ ok: true, reviews: raw ? JSON.parse(raw) : [] }, 200, { 'cache-control': 'public, max-age=300' });
+}
+
+async function submitReview(request, env) {
+  if (!env.ZAKAZKY) return json({ ok: false, error: 'off' }, 503);
+  const d = await request.json().catch(() => ({}));
+  const o = await loadOrder(env, d.id);
+  if (!o) return json({ ok: false, error: 'not_found' }, 404);
+  if (!REVIEW_OK.includes(o.status)) return json({ ok: false, error: 'not_yet' }, 409);
+  if (await env.ZAKAZKY.get('r:' + o.id)) return json({ ok: false, error: 'exists' }, 409);
+  const stars = Math.round(+d.stars), text = str(d.text).slice(0, 800), name = str(d.name).slice(0, 40) || firstName(o.name);
+  if (!(stars >= 1 && stars <= 5) || text.length < 5) return json({ ok: false, error: 'invalid' }, 400);
+  const r = { id: o.id, stars, text, name, created: new Date().toISOString(), approved: false };
+  await env.ZAKAZKY.put('r:' + o.id, JSON.stringify(r), { expirationTtl: TTL * 3, metadata: { approved: false } });
+  // dát vědět e-mailem, ať recenzi schválíš
+  await env.MAIL.send(new EmailMessage(FROM, TO, await buildMime({
+    subject: `Nová recenze (${stars}★) – čeká na schválení`, replyTo: FROM,
+    rows: [['Hodnocení', '★'.repeat(stars) + '☆'.repeat(5 - stars)], ['Jméno', name], ['Text', text], ['Schválit', `${SITE}/sprava`]], files: []
+  }))).catch(() => {});
+  return json({ ok: true });
+}
+
+async function adminList(env) {
+  if (!env.ZAKAZKY) return json({ ok: false, error: 'off' }, 503);
+  const orders = [], reviews = [];
+  let cursor;
+  do {
+    const page = await env.ZAKAZKY.list({ prefix: 'z:', cursor });
+    for (const k of page.keys) {
+      const raw = await env.ZAKAZKY.get(k.name);
+      if (raw) orders.push(JSON.parse(raw));
+    }
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+  cursor = undefined;
+  do {
+    const page = await env.ZAKAZKY.list({ prefix: 'r:', cursor });
+    for (const k of page.keys) {
+      const raw = await env.ZAKAZKY.get(k.name);
+      if (raw) reviews.push(JSON.parse(raw));
+    }
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+  orders.sort((a, b) => b.created.localeCompare(a.created));
+  return json({ ok: true, orders, reviews, statuses: STATUSES });
+}
+
+async function adminUpdate(request, env) {
+  const d = await request.json().catch(() => ({}));
+  const o = await loadOrder(env, d.id);
+  if (!o) return json({ ok: false, error: 'not_found' }, 404);
+  if (d.status && STATUSES[d.status] && d.status !== o.status) {
+    o.status = d.status;
+    o.history.push({ status: d.status, at: new Date().toISOString() });
+  }
+  if (typeof d.price === 'string') o.price = d.price.slice(0, 60);
+  if (typeof d.note === 'string') o.note = d.note.slice(0, 2000);           // jen pro tebe
+  if (typeof d.publicNote === 'string') o.publicNote = d.publicNote.slice(0, 400); // uvidí zákazník
+  await saveOrder(env, o);
+  return json({ ok: true, order: o });
+}
+
+// Schválení / zamítnutí recenze; schválené se skládají do jednoho klíče pro rychlé čtení na webu
+async function adminReview(request, env) {
+  const d = await request.json().catch(() => ({}));
+  if (!validId(d.id)) return json({ ok: false, error: 'invalid' }, 400);
+  const r = await env.ZAKAZKY.get('r:' + d.id, 'json');
+  if (!r) return json({ ok: false, error: 'not_found' }, 404);
+  const list = JSON.parse(await env.ZAKAZKY.get('reviews:approved') || '[]').filter(x => x.id !== r.id);
+  if (d.action === 'approve') {
+    r.approved = true;
+    list.unshift({ id: r.id, stars: r.stars, text: r.text, name: r.name, created: r.created });
+    await env.ZAKAZKY.put('r:' + r.id, JSON.stringify(r), { metadata: { approved: true } });
+  } else {
+    await env.ZAKAZKY.delete('r:' + r.id);
+  }
+  await env.ZAKAZKY.put('reviews:approved', JSON.stringify(list.slice(0, 50)));
+  return json({ ok: true });
+}
+
+async function adminDelete(request, env) {
+  const d = await request.json().catch(() => ({}));
+  if (!validId(d.id)) return json({ ok: false, error: 'invalid' }, 400);
+  await env.ZAKAZKY.delete('z:' + d.id);
+  return json({ ok: true });
+}
 
 async function handleInquiry(request, env) {
   const form = await request.formData();
@@ -47,10 +203,30 @@ async function handleInquiry(request, env) {
   const rows = FIELDS.map(([k, label]) => [label, str(form.get(k))]).filter(([, v]) => v);
   if (files.length) rows.push(['Přílohy', files.map(f => `${f.name} (${kb(f.size)})`).join('\n')]);
 
+  // zakázka pro sledování stavu a přehled ve správě (soubory jen jménem, data jdou e-mailem)
+  let id = null;
+  if (env.ZAKAZKY) {
+    try {
+      id = newId();
+      const now = new Date().toISOString();
+      const f = k => str(form.get(k));
+      await saveOrder(env, {
+        id, created: now, status: 'prijato', history: [{ status: 'prijato', at: now }],
+        name, email, phone: f('telefon'), service: f('sluzba'), material: f('material'), qty: f('pocet_kusu'),
+        message: f('message').slice(0, 5000), estimate: f('odhad').slice(0, 5000),
+        items: files.map(x => x.name), price: '', note: '', publicNote: ''
+      });
+      rows.push(['Sledování zakázky', `${SITE}/zakazka?id=${id}`], ['Správa', `${SITE}/sprava#${id}`]);
+    } catch (err) {
+      console.error('uložení zakázky selhalo', err && err.stack || err);
+      id = null; // poptávka se i tak odešle e-mailem
+    }
+  }
+
   const subject = `Nová poptávka – 3D tisk – ${name}`;
   const raw = await buildMime({ subject, replyTo: email, rows, files });
   await env.MAIL.send(new EmailMessage(FROM, TO, raw));
-  return json({ ok: true });
+  return json({ ok: true, id });
 }
 
 // ── MIME ──
@@ -112,4 +288,6 @@ function b64bytes(bytes) {
   return btoa(bin);
 }
 const wrap = s => s.replace(/.{76}/g, '$&\r\n');
-const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+const json = (obj, status = 200, headers = {}) => new Response(JSON.stringify(obj), {
+  status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }
+});

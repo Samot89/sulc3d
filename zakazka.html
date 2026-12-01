@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stav zakázky | sulc3d.cz</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#080c14" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="konfigurator.css" />
+  <style>
+    .order { max-width: 760px; margin: 0 auto 4rem; padding: 0 5%; }
+    .order .panel { padding: 2rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+    .meta strong { color: var(--text); }
+    .steps { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; gap: 0.2rem; }
+    .steps li { display: grid; grid-template-columns: 2rem 1fr auto; align-items: center; gap: 0.75rem; padding: 0.55rem 0; color: var(--muted); }
+    .steps .dot {
+      width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid rgba(255,255,255,0.15);
+      display: grid; place-items: center; font-size: 0.8rem; font-weight: 800;
+    }
+    .steps li.done { color: var(--text); }
+    .steps li.done .dot { background: #6b8ff2; border-color: #6b8ff2; color: #fff; }
+    .steps li.now { color: #fff; font-weight: 700; }
+    .steps li.now .dot { background: var(--grad); border: none; box-shadow: 0 0 0 4px rgba(79,123,239,0.25); color: #fff; }
+    .steps time { font-size: 0.8rem; color: var(--muted); font-weight: 400; }
+    .box { background: rgba(79,123,239,0.08); border: 1px solid rgba(79,123,239,0.3); border-radius: 12px; padding: 0.9rem 1rem; margin-bottom: 1rem; }
+    .box.cancel { background: rgba(248,113,113,0.08); border-color: rgba(248,113,113,0.35); }
+    .items { margin: 0.4rem 0 0 1.1rem; color: var(--muted); font-size: 0.9rem; }
+    .review h2 { font-size: 1.2rem; margin: 1.5rem 0 0.75rem; }
+    .stars { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 0.2rem; margin-bottom: 0.75rem; }
+    .stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .stars label { font-size: 2rem; color: rgba(255,255,255,0.2); cursor: pointer; line-height: 1; }
+    .stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color: #fbbf24; }
+    .stars input:focus-visible + label { outline: 2px solid var(--blue); border-radius: 4px; }
+    .review textarea { width: 100%; }
+    .state { text-align: center; color: var(--muted); padding: 2rem 0; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="logo">SULC3D</a>
+  <ul class="nav-links">
+    <li><a href="/">3D tisk na zakázku</a></li>
+    <li><a href="/#konfiguratory">Konfigurátory</a></li>
+    <li><a href="/#ukazky">Ukázky</a></li>
+  </ul>
+  <a href="/#naceneni" class="nav-cta">Nezávazná poptávka</a>
+</nav>
+
+<header>
+  <div class="section-tag">Zakázka</div>
+  <h1>Stav vaší <span class="grad-text">zakázky</span></h1>
+</header>
+
+<main class="order">
+  <div class="panel" id="out"><p class="state">Načítám…</p></div>
+</main>
+
+<footer>
+  <span>© 2026 Tomáš Šulc – 3D tisk na zakázku</span>
+  <span>
+    <a href="tel:+420733524062">733 524 062</a>
+    <a href="mailto:samot.sulc@seznam.cz">samot.sulc@seznam.cz</a>
+    <a href="/ochrana-osobnich-udaju">Ochrana osobních údajů</a>
+  </span>
+</footer>
+
+<script>
+  (function () {
+    const out = document.getElementById('out');
+    const id = new URLSearchParams(location.search).get('id') || '';
+    const STEPS = [['prijato', 'Přijato'], ['naceneno', 'Naceněno'], ['vyroba', 'Ve výrobě'], ['hotovo', 'Hotovo'], ['predano', 'Předáno']];
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const date = s => new Date(s).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const fail = t => { out.innerHTML = `<p class="state">${t}</p>`; };
+    if (!/^[a-z2-9]{10}$/.test(id)) return fail('Odkaz na zakázku není úplný. Zkontrolujte ho prosím v e-mailu nebo nás <a href="mailto:samot.sulc@seznam.cz">kontaktujte</a>.');
+
+    fetch('/api/zakazka?id=' + id).then(r => r.json()).then(d => {
+      if (!d.ok) return fail(d.error === 'not_found'
+        ? 'Zakázku jsme nenašli. Údaje se mažou 12 měsíců od poslední změny. Pokud jde o novou zakázku, <a href="mailto:samot.sulc@seznam.cz">napište nám</a>.'
+        : 'Stav zakázky se teď nepodařilo načíst. Zkuste to prosím za chvíli.');
+      const when = {};
+      d.history.forEach(h => { when[h.status] = h.at; });
+      const idx = STEPS.findIndex(s => s[0] === d.status);
+      let html = `<div class="meta"><span>Zakázka <strong>${esc(d.id)}</strong></span><span>Přijata <strong>${date(d.created)}</strong></span></div>`;
+      if (d.name) html += `<p style="margin-bottom:1.2rem;">Dobrý den, ${esc(d.name)}, tady vidíte, jak je na tom vaše zakázka.</p>`;
+      if (d.status === 'zruseno') {
+        html += '<div class="box cancel"><strong>Zakázka byla zrušena.</strong> Pokud to je omyl, ozvěte se nám prosím.</div>';
+      } else {
+        html += '<ol class="steps">' + STEPS.map(([key, label], i) => {
+          const cls = i < idx ? 'done' : i === idx ? 'now' : '';
+          return `<li class="${cls}"><span class="dot">${i < idx ? '✓' : i + 1}</span><span>${label}</span>${when[key] ? `<time>${date(when[key])}</time>` : '<span></span>'}</li>`;
+        }).join('') + '</ol>';
+      }
+      if (d.price) html += `<div class="box">Cena: <strong>${esc(d.price)}</strong></div>`;
+      if (d.note) html += `<div class="box">${esc(d.note).replace(/\n/g, '<br>')}</div>`;
+      if (d.items && d.items.length) html += `<div><strong>Soubory:</strong><ul class="items">${d.items.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`;
+      if (d.review) {
+        html += `<div class="box" style="margin-top:1.5rem;">Děkujeme za hodnocení ${'★'.repeat(d.review.stars)}${d.review.approved ? ' – už je na webu.' : ' – zveřejníme ho po kontrole.'}</div>`;
+      } else if (d.canReview) {
+        html += `<form class="review" id="rev" novalidate>
+          <h2>Jak jste byli spokojeni?</h2>
+          <div class="stars" role="radiogroup" aria-label="Hodnocení">
+            ${[5, 4, 3, 2, 1].map(n => `<input type="radio" name="stars" id="s${n}" value="${n}"><label for="s${n}" title="${n} z 5">★</label>`).join('')}
+          </div>
+          <div class="field"><label for="rText">Pár slov o zakázce</label><textarea id="rText" rows="4" maxlength="800" placeholder="Co jsme pro vás tiskli a jak jste byli spokojeni?"></textarea></div>
+          <div class="field"><label for="rName">Podpis pod recenzí</label><input type="text" id="rName" maxlength="40" value="${esc(d.name)}" /><small>Stačí křestní jméno, případně i město.</small></div>
+          <ul class="messages" id="rMsg" aria-live="polite"></ul>
+          <button type="submit" class="btn-primary">Odeslat hodnocení</button>
+        </form>`;
+      }
+      out.innerHTML = html;
+      const form = document.getElementById('rev');
+      if (!form) return;
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const stars = +(form.querySelector('input[name=stars]:checked') || {}).value || 0;
+        const text = document.getElementById('rText').value.trim(), name = document.getElementById('rName').value.trim();
+        const msg = document.getElementById('rMsg');
+        if (!stars || text.length < 5) { msg.innerHTML = '<li class="error">Vyberte prosím počet hvězdiček a napište aspoň pár slov.</li>'; return; }
+        form.querySelector('button').disabled = true;
+        fetch('/api/recenze', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, stars, text, name }) })
+          .then(r => r.json()).then(r => {
+            if (r.ok) form.outerHTML = '<div class="box" style="margin-top:1.5rem;">Děkujeme za hodnocení! Zveřejníme ho po kontrole.</div>';
+            else { msg.innerHTML = '<li class="error">Hodnocení se nepodařilo odeslat. Zkuste to prosím znovu.</li>'; form.querySelector('button').disabled = false; }
+          }).catch(() => { msg.innerHTML = '<li class="error">Hodnocení se nepodařilo odeslat. Zkuste to prosím znovu.</li>'; form.querySelector('button').disabled = false; });
+      });
+    }).catch(() => fail('Stav zakázky se teď nepodařilo načíst. Zkuste to prosím za chvíli.'));
+  })();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8d2520cd4a5444ecb5fbdb09e1e10b39"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

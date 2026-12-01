@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Správa zakázek | sulc3d.cz</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#080c14" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="konfigurator.css" />
+  <style>
+    .admin { max-width: 1100px; margin: 0 auto 4rem; padding: 0 4%; }
+    .bar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.2rem; }
+    .bar select, .bar input { width: auto; }
+    .bar .grow { flex: 1; min-width: 180px; }
+    .counts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.2rem; }
+    .chip { padding: 0.3rem 0.8rem; border-radius: 50px; background: var(--card); border: 1px solid var(--border); font-size: 0.85rem; cursor: pointer; color: var(--text); }
+    .chip.on { border-color: #6b8ff2; background: rgba(79,123,239,0.15); }
+    .o { background: var(--card); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 0.7rem; }
+    .o > summary { list-style: none; cursor: pointer; padding: 0.9rem 1.1rem; display: grid; grid-template-columns: 7.5rem 1fr auto auto; gap: 0.8rem; align-items: center; }
+    .o > summary::-webkit-details-marker { display: none; }
+    .o[open] > summary { border-bottom: 1px solid var(--border); }
+    .o .when { color: var(--muted); font-size: 0.82rem; }
+    .o .who { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .o .who small { color: var(--muted); font-weight: 400; margin-left: 0.4rem; }
+    .st { font-size: 0.78rem; font-weight: 700; padding: 0.2rem 0.65rem; border-radius: 50px; white-space: nowrap; }
+    .st-prijato { background: #f59e0b33; color: #fbbf24; } .st-naceneno { background: #6b8ff233; color: #8fa9f5; }
+    .st-vyroba { background: #8b5cf633; color: #c4b5fd; } .st-hotovo { background: #10b98133; color: #34d399; }
+    .st-predano { background: #64748b33; color: #cbd5e1; } .st-zruseno { background: #ef444433; color: #f87171; }
+    .body { padding: 1.1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+    .body h4 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; color: #6b8ff2; margin: 0 0 0.4rem; }
+    .body pre { white-space: pre-wrap; font: inherit; font-size: 0.88rem; color: var(--text); margin: 0 0 0.9rem; max-height: 260px; overflow: auto; }
+    .body a { color: #8fa9f5; }
+    .kv { font-size: 0.9rem; margin-bottom: 0.9rem; line-height: 1.7; }
+    .kv span { color: var(--muted); }
+    .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }
+    .btn-s { padding: 0.5rem 1rem; border-radius: 50px; border: 1px solid var(--border); background: none; color: var(--text); font: inherit; font-size: 0.85rem; cursor: pointer; }
+    .btn-s.danger { color: #f87171; border-color: #f8717155; }
+    .btn-s.ok { background: var(--grad); border: none; color: #fff; font-weight: 700; }
+    .rev { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem 1.1rem; margin-bottom: 0.6rem; }
+    .rev .stars { color: #fbbf24; }
+    h2.sec { font-size: 1.3rem; margin: 2rem 0 0.8rem; }
+    .login { max-width: 380px; margin: 0 auto; }
+    .muted { color: var(--muted); }
+    @media (max-width: 760px) {
+      .o > summary { grid-template-columns: 1fr auto; }
+      .o .when { grid-column: 1 / -1; }
+      .body { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="logo">SULC3D</a>
+  <ul class="nav-links"><li><a href="/">Web</a></li></ul>
+  <button type="button" class="btn-s" id="logout" hidden>Odhlásit</button>
+</nav>
+
+<header>
+  <div class="section-tag">Jen pro majitele</div>
+  <h1>Správa <span class="grad-text">zakázek</span></h1>
+</header>
+
+<main class="admin">
+  <form class="panel login" id="login" hidden>
+    <div class="field">
+      <label for="key">Heslo správy</label>
+      <input type="password" id="key" autocomplete="current-password" />
+    </div>
+    <ul class="messages" id="loginMsg"></ul>
+    <button type="submit" class="btn-primary">Přihlásit</button>
+  </form>
+
+  <div id="app" hidden>
+    <div class="counts" id="counts"></div>
+    <div class="bar">
+      <input type="search" class="grow" id="q" placeholder="Hledat jméno, e-mail, text…" />
+      <button type="button" class="btn-s" id="reload">↻ Obnovit</button>
+    </div>
+    <div id="list"></div>
+    <h2 class="sec">Recenze ke schválení</h2>
+    <div id="pending"></div>
+    <h2 class="sec">Zveřejněné recenze</h2>
+    <div id="approved"></div>
+  </div>
+</main>
+
+<script>
+  (function () {
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const date = s => new Date(s).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const store = { get: () => { try { return localStorage.getItem('sulc3d-admin') || ''; } catch { return ''; } },
+      set: v => { try { v ? localStorage.setItem('sulc3d-admin', v) : localStorage.removeItem('sulc3d-admin'); } catch {} } };
+    let key = store.get(), data = null, filter = 'aktivni';
+
+    const api = (path, body) => fetch('/api/admin/' + path, {
+      method: body ? 'POST' : 'GET',
+      headers: { authorization: 'Bearer ' + key, ...(body ? { 'content-type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined
+    }).then(r => r.json().then(d => ({ status: r.status, ...d })));
+
+    function showLogin(msg) {
+      $('app').hidden = true; $('logout').hidden = true; $('login').hidden = false;
+      $('loginMsg').innerHTML = msg ? `<li class="error">${msg}</li>` : '';
+      $('key').focus();
+    }
+    function load() {
+      return api('zakazky').then(d => {
+        if (d.status === 401) { store.set(''); return showLogin(key ? 'Heslo nesouhlasí.' : ''); }
+        if (!d.ok) return showLogin('Správa teď nejde načíst (' + (d.error || d.status) + ').');
+        data = d; $('login').hidden = true; $('app').hidden = false; $('logout').hidden = false;
+        render();
+      }).catch(() => showLogin('Správa teď nejde načíst. Zkuste to znovu.'));
+    }
+
+    function render() {
+      const S = data.statuses, q = $('q').value.trim().toLowerCase();
+      const active = o => !['predano', 'zruseno'].includes(o.status);
+      // počty podle stavu
+      const count = k => data.orders.filter(o => k === 'aktivni' ? active(o) : k === 'vse' ? true : o.status === k).length;
+      $('counts').innerHTML = [['aktivni', 'Rozpracované'], ...Object.entries(S), ['vse', 'Vše']]
+        .map(([k, l]) => `<button type="button" class="chip${filter === k ? ' on' : ''}" data-f="${k}">${l} (${count(k)})</button>`).join('');
+      const list = data.orders.filter(o => (filter === 'aktivni' ? active(o) : filter === 'vse' || o.status === filter) &&
+        (!q || [o.name, o.email, o.phone, o.message, o.estimate, o.note, o.id].join(' ').toLowerCase().includes(q)));
+      const open = location.hash.slice(1);
+      $('list').innerHTML = list.length ? list.map(o => `
+        <details class="o" id="o-${o.id}"${o.id === open ? ' open' : ''}>
+          <summary>
+            <span class="when">${date(o.created)}</span>
+            <span class="who">${esc(o.name)}<small>${esc(o.service || '')}</small></span>
+            <span>${esc(o.price || '')}</span>
+            <span class="st st-${o.status}">${S[o.status]}</span>
+          </summary>
+          <div class="body">
+            <div>
+              <h4>Kontakt</h4>
+              <div class="kv">
+                <a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('Vaše poptávka 3D tisku (' + o.id + ')')}">${esc(o.email)}</a><br>
+                ${o.phone ? `<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>` : ''}
+                <span>Materiál:</span> ${esc(o.material || '–')} · <span>kusů:</span> ${esc(o.qty || '–')}
+              </div>
+              ${o.message ? `<h4>Popis</h4><pre>${esc(o.message)}</pre>` : ''}
+              ${o.estimate ? `<h4>Odhad z webu</h4><pre>${esc(o.estimate)}</pre>` : ''}
+              ${o.items && o.items.length ? `<h4>Soubory (v e-mailu)</h4><pre>${o.items.map(esc).join('\n')}</pre>` : ''}
+              <h4>Historie</h4>
+              <pre>${o.history.map(h => `${date(h.at)} – ${S[h.status]}`).join('\n')}</pre>
+            </div>
+            <div>
+              <h4>Upravit</h4>
+              <div class="field"><label>Stav</label><select data-k="status">${Object.entries(S).map(([k, l]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+              <div class="field"><label>Cena (uvidí zákazník)</label><input type="text" data-k="price" value="${esc(o.price)}" placeholder="např. 350 Kč" /></div>
+              <div class="field"><label>Zpráva pro zákazníka (uvidí ji na stránce zakázky)</label><textarea data-k="publicNote" rows="2">${esc(o.publicNote)}</textarea></div>
+              <div class="field"><label>Moje poznámka (jen pro tebe)</label><textarea data-k="note" rows="3">${esc(o.note)}</textarea></div>
+              <div class="acts">
+                <button type="button" class="btn-s ok" data-save="${o.id}">Uložit</button>
+                <button type="button" class="btn-s" data-copy="${o.id}">Kopírovat odkaz pro zákazníka</button>
+                <a class="btn-s" href="/zakazka?id=${o.id}" target="_blank" rel="noopener">Zobrazit jako zákazník</a>
+                <button type="button" class="btn-s danger" data-del="${o.id}">Smazat</button>
+              </div>
+              <p class="muted" data-msg="${o.id}" style="margin-top:0.5rem;font-size:0.85rem;"></p>
+            </div>
+          </div>
+        </details>`).join('') : '<p class="muted">Žádné zakázky v tomhle výběru.</p>';
+
+      const pend = data.reviews.filter(r => !r.approved), appr = data.reviews.filter(r => r.approved);
+      const rev = (r, btns) => `<div class="rev"><span class="stars">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</span> <strong>${esc(r.name)}</strong> <span class="muted">${date(r.created)} · zakázka <a href="#${r.id}" style="color:#8fa9f5">${r.id}</a></span><p style="margin:0.4rem 0;">${esc(r.text)}</p><div class="acts">${btns}</div></div>`;
+      $('pending').innerHTML = pend.length ? pend.map(r => rev(r, `<button type="button" class="btn-s ok" data-rev="${r.id}" data-a="approve">Zveřejnit</button><button type="button" class="btn-s danger" data-rev="${r.id}" data-a="reject">Zamítnout</button>`)).join('') : '<p class="muted">Nic nečeká.</p>';
+      $('approved').innerHTML = appr.length ? appr.map(r => rev(r, `<button type="button" class="btn-s danger" data-rev="${r.id}" data-a="reject">Stáhnout z webu</button>`)).join('') : '<p class="muted">Zatím žádné.</p>';
+      if (open) { const el = $('o-' + open); if (el) el.scrollIntoView({ block: 'start' }); }
+    }
+
+    document.addEventListener('click', e => {
+      const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.f) { filter = t.dataset.f; render(); }
+      if (t.dataset.save) {
+        const box = $('o-' + t.dataset.save), body = { id: t.dataset.save };
+        box.querySelectorAll('[data-k]').forEach(el => { body[el.dataset.k] = el.value; });
+        const msg = box.querySelector('[data-msg]'); msg.textContent = 'Ukládám…';
+        api('zakazka', body).then(d => {
+          if (!d.ok) { msg.textContent = 'Uložení selhalo (' + (d.error || d.status) + ').'; return; }
+          const i = data.orders.findIndex(o => o.id === d.order.id); data.orders[i] = d.order;
+          location.hash = d.order.id; render(); $('o-' + d.order.id).querySelector('[data-msg]').textContent = 'Uloženo ✓';
+        });
+      }
+      if (t.dataset.copy) navigator.clipboard.writeText(location.origin + '/zakazka?id=' + t.dataset.copy).then(() => { t.textContent = 'Zkopírováno ✓'; });
+      if (t.dataset.del && confirm('Opravdu smazat tuto zakázku? Nejde to vrátit.')) {
+        api('smazat', { id: t.dataset.del }).then(d => { if (d.ok) { data.orders = data.orders.filter(o => o.id !== t.dataset.del); render(); } });
+      }
+      if (t.dataset.rev) api('recenze', { id: t.dataset.rev, action: t.dataset.a }).then(d => { if (d.ok) load(); });
+    });
+    $('q').addEventListener('input', render);
+    $('reload').addEventListener('click', load);
+    $('logout').addEventListener('click', () => { store.set(''); key = ''; showLogin(''); });
+    $('login').addEventListener('submit', e => { e.preventDefault(); key = $('key').value.trim(); store.set(key); load(); });
+    key ? load() : showLogin('');
+  })();
+</script>
+</body>
+</html>

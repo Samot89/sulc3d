@@ -11,6 +11,10 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
+  // zakázky (sledování stavu, správa, recenze); id namespace z Cloudflare → Storage & Databases → KV
+  "kv_namespaces": [
+    { "binding": "ZAKAZKY", "id": "4f8367951c2d49178ab3b11e9c4ee3f4" }
+  ],
   // poptávky z formuláře → e-mail (Cloudflare Email Routing, adresa musí být ověřená)
   "send_email": [
     { "name": "MAIL", "destination_address": "samot.sulc@seznam.cz" }
