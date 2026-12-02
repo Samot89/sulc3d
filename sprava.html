@@ -139,6 +139,15 @@
       }).catch(() => showLogin('Správa teď nejde načíst. Zkuste to znovu.'));
     }
 
+    // Doručení vyplněné zákazníkem (na stránce zakázky)
+    const shipText = s => {
+      const c = { CZ: 'Česko', SK: 'Slovensko' }[s.country] || '';
+      const head = { zasilkovna: 'Zásilkovna – výdejní místo', adresa: 'Doručení na adresu', osobne: 'Osobní odběr' }[s.method];
+      const body = s.method === 'zasilkovna' ? `${s.point} (${c})\ntel. ${s.phone}`
+        : s.method === 'adresa' ? `${s.name}\n${s.street}\n${s.zip} ${s.city}\n${c}\ntel. ${s.phone}` : '';
+      return [head, body, s.note ? 'Pozn.: ' + s.note : ''].filter(Boolean).join('\n');
+    };
+
     // Hotová zpráva s prosbou o hodnocení (zkopírovat, nebo poslat e-mailem)
     const askText = o => `Dobrý den${o.name ? ', ' + o.name.trim().split(/\s+/)[0] : ''},\n\n` +
       'děkuji za objednávku 3D tisku. Pokud jste byli spokojeni, budu moc rád za krátké hodnocení – zabere to jen minutku:\n' +
@@ -179,6 +188,7 @@
                 ${o.phone ? `<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>` : ''}
                 <span>Materiál:</span> ${esc(o.material || '–')} · <span>kusů:</span> ${esc(o.qty || '–')}${o.deadline ? `<br><span>Termín:</span> ${esc(o.deadline)}` : ''}
               </div>
+              ${o.shipping ? `<h4>Doručení</h4><pre>${esc(shipText(o.shipping))}</pre>` : (['naceneno', 'vyroba', 'hotovo'].includes(o.status) ? '<h4>Doručení</h4><pre class="muted">Zákazník ještě nevyplnil.</pre>' : '')}
               ${o.message ? `<h4>Popis</h4><pre>${esc(o.message)}</pre>` : ''}
               ${o.estimate ? `<h4>Odhad z webu</h4><pre>${esc(o.estimate)}</pre>` : ''}
               ${o.items && o.items.length ? `<h4>Soubory (v e-mailu)</h4><pre>${o.items.map(esc).join('\n')}</pre>` : ''}

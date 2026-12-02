@@ -38,6 +38,16 @@
     .stars input:focus-visible + label { outline: 2px solid var(--blue); border-radius: 4px; }
     .review textarea { width: 100%; }
     .state { text-align: center; color: var(--muted); padding: 2rem 0; }
+    .ship { margin: 1.5rem 0; padding-top: 1.2rem; border-top: 1px solid var(--border); }
+    .ship h2 { font-size: 1.2rem; margin: 0 0 0.5rem; }
+    .ship .muted { color: var(--muted); font-size: 0.9rem; }
+    .ship .saved { color: #34d399; font-size: 0.9rem; }
+    .ship-opts { display: grid; gap: 0.5rem; margin: 0.8rem 0 1rem; }
+    .ship-opts .opt { display: flex; gap: 0.6rem; align-items: center; padding: 0.7rem 0.9rem; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+    .ship-opts .opt:has(input:checked) { border-color: #6b8ff2; background: rgba(79,123,239,0.1); }
+    .ship-opts input { accent-color: var(--blue); width: 18px; height: 18px; }
+    .ship [hidden] { display: none !important; }
+    .ship small a { color: #8fa9f5; }
     .pay { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; }
     .qr { width: 180px; height: 180px; background: #fff; border-radius: 10px; padding: 6px; flex: none; }
     .qr svg { width: 100%; height: 100%; display: block; }
@@ -125,6 +135,42 @@
         </div>`;
       }
       if (d.note) html += `<div class="box">${esc(d.note).replace(/\n/g, '<br>')}</div>`;
+      // doručení: kam zakázku poslat
+      const SHIP = { zasilkovna: 'Zásilkovna – výdejní místo', adresa: 'Doručení na adresu', osobne: 'Osobní odběr' };
+      const shipSummary = s => {
+        const c = { CZ: 'Česko', SK: 'Slovensko' }[s.country] || '';
+        if (s.method === 'zasilkovna') return `${esc(s.point)} (${c}), tel. ${esc(s.phone)}`;
+        if (s.method === 'adresa') return `${esc(s.name)}, ${esc(s.street)}, ${esc(s.zip)} ${esc(s.city)} (${c}), tel. ${esc(s.phone)}`;
+        return 'domluvíme se na předání';
+      };
+      if (d.shipping && !d.canShip) {
+        html += `<div class="box"><strong>Doručení:</strong> ${SHIP[d.shipping.method]} – ${shipSummary(d.shipping)}</div>`;
+      } else if (d.canShip) {
+        const s = d.shipping || {};
+        const v = k => esc(s[k] || (k === 'name' ? d.name : ''));
+        html += `<form class="ship" id="ship" novalidate>
+          <h2>Kam zakázku poslat?</h2>
+          ${d.shipping ? `<p class="saved">✓ Uloženo: ${SHIP[s.method]} – ${shipSummary(s)}. Do odeslání to můžete změnit.</p>` : '<p class="muted">Vyberte, jak chcete zakázku převzít. Cenu dopravy připočteme k ceně zakázky.</p>'}
+          <div class="ship-opts" role="radiogroup">
+            ${Object.entries(SHIP).map(([k, l]) => `<label class="opt"><input type="radio" name="method" value="${k}" ${s.method === k ? 'checked' : ''}> ${l}</label>`).join('')}
+          </div>
+          <div class="field ship-f" data-for="zasilkovna adresa"><label for="sCountry">Země</label>
+            <select id="sCountry"><option value="CZ" ${s.country !== 'SK' ? 'selected' : ''}>Česko</option><option value="SK" ${s.country === 'SK' ? 'selected' : ''}>Slovensko</option></select></div>
+          <div class="field ship-f" data-for="zasilkovna"><label for="sPoint">Výdejní místo Zásilkovny (název a adresa)</label>
+            <input type="text" id="sPoint" maxlength="200" value="${v('point')}" placeholder="např. Z-BOX Brno, Hlavní 12" />
+            <small>Místo najdete na <a id="sMap" href="https://www.zasilkovna.cz/pobocky" target="_blank" rel="noopener">mapě výdejních míst Zásilkovny</a> – zkopírujte sem jeho název a adresu.</small></div>
+          <div class="field ship-f" data-for="adresa"><label for="sName">Jméno a příjmení</label><input type="text" id="sName" maxlength="80" value="${v('name')}" autocomplete="name" /></div>
+          <div class="field ship-f" data-for="adresa"><label for="sStreet">Ulice a číslo popisné</label><input type="text" id="sStreet" maxlength="120" value="${v('street')}" autocomplete="street-address" /></div>
+          <div class="row ship-f" data-for="adresa">
+            <div class="field"><label for="sCity">Město</label><input type="text" id="sCity" maxlength="80" value="${v('city')}" autocomplete="address-level2" /></div>
+            <div class="field"><label for="sZip">PSČ</label><input type="text" id="sZip" maxlength="10" value="${v('zip')}" inputmode="numeric" autocomplete="postal-code" placeholder="123 45" /></div>
+          </div>
+          <div class="field ship-f" data-for="zasilkovna adresa"><label for="sPhone">Telefon (pro SMS o doručení)</label><input type="tel" id="sPhone" maxlength="30" value="${v('phone')}" autocomplete="tel" placeholder="+420 123 456 789" /></div>
+          <div class="field ship-f" data-for="zasilkovna adresa osobne"><label for="sNote">Poznámka k převzetí <small>(nepovinné)</small></label><input type="text" id="sNote" maxlength="300" value="${v('note')}" /></div>
+          <ul class="messages" id="sMsg" aria-live="polite"></ul>
+          <button type="submit" class="btn-primary ship-f" data-for="zasilkovna adresa osobne">Uložit doručení</button>
+        </form>`;
+      }
       if (d.items && d.items.length) html += `<div><strong>Soubory:</strong><ul class="items">${d.items.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`;
       if (d.review) {
         html += `<div class="box" style="margin-top:1.5rem;">Děkujeme za hodnocení ${'★'.repeat(d.review.stars)}${d.review.approved ? ' – už je na webu.' : ' – zveřejníme ho po kontrole.'}</div>`;
@@ -155,6 +201,33 @@
         const b = e.target.closest('[data-copy]'); if (!b) return;
         navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = 'zkopírováno ✓'; });
       });
+      // formulář doručení
+      const ship = document.getElementById('ship');
+      if (ship) {
+        const method = () => (ship.querySelector('input[name=method]:checked') || {}).value || '';
+        const sync = () => {
+          const m = method();
+          ship.querySelectorAll('.ship-f').forEach(el => { el.hidden = !m || !el.dataset.for.split(' ').includes(m); });
+          document.getElementById('sMap').href = document.getElementById('sCountry').value === 'SK' ? 'https://www.packeta.sk/pobocky' : 'https://www.zasilkovna.cz/pobocky';
+        };
+        ship.addEventListener('change', sync); sync();
+        ship.addEventListener('submit', e => {
+          e.preventDefault();
+          const g = i => document.getElementById(i).value.trim();
+          const body = { id, method: method(), country: g('sCountry'), point: g('sPoint'), name: g('sName'), street: g('sStreet'), city: g('sCity'), zip: g('sZip'), phone: g('sPhone'), note: g('sNote') };
+          const msg = document.getElementById('sMsg');
+          const phoneOk = /^\+?[\d\s]{9,16}$/.test(body.phone);
+          const err = body.method === 'zasilkovna' ? (!body.point ? 'Napište výdejní místo.' : !phoneOk ? 'Zadejte telefon (aspoň 9 číslic).' : '')
+            : body.method === 'adresa' ? (!body.name || !body.street || !body.city ? 'Vyplňte jméno, ulici a město.' : !/^\d{3}\s?\d{2}$/.test(body.zip) ? 'PSČ má 5 číslic.' : !phoneOk ? 'Zadejte telefon (aspoň 9 číslic).' : '') : '';
+          if (err) { msg.innerHTML = '<li class="error">' + err + '</li>'; return; }
+          ship.querySelector('button[type=submit]').disabled = true;
+          fetch('/api/doruceni', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+            .then(r => r.json()).then(r => {
+              if (r.ok) location.reload();
+              else { msg.innerHTML = '<li class="error">Uložení se nepodařilo, zkontrolujte prosím údaje.</li>'; ship.querySelector('button[type=submit]').disabled = false; }
+            }).catch(() => { msg.innerHTML = '<li class="error">Uložení se nepodařilo, zkuste to prosím znovu.</li>'; ship.querySelector('button[type=submit]').disabled = false; });
+        });
+      }
       const form = document.getElementById('rev');
       if (!form) return;
       form.addEventListener('submit', e => {

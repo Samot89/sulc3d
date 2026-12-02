@@ -37,6 +37,7 @@ export default {
       if (route === '/api/zakazka' && request.method === 'GET') return await publicOrder(url, env);
       if (route === '/api/recenze' && request.method === 'GET') return await publicReviews(env);
       if (route === '/api/recenze' && request.method === 'POST') return await submitReview(request, env);
+      if (route === '/api/doruceni' && request.method === 'POST') return await submitShipping(request, env);
       if (route.startsWith('/api/admin/')) {
         if (!(await isAdmin(request, env))) return json({ ok: false, error: 'auth' }, 401);
         if (route === '/api/admin/zakazky' && request.method === 'GET') return await adminList(env);
@@ -101,6 +102,7 @@ async function publicOrder(url, env) {
     ok: true, id: o.id, created: o.created, name: firstName(o.name), status: o.status,
     statusLabel: STATUSES[o.status], history: o.history, items: o.items, deadline: o.deadline || '', price: o.price || '', note: o.publicNote || '',
     paid: !!o.paid, payment: payment(o, env),
+    shipping: o.shipping || null, canShip: SHIP_OK.includes(o.status),
     canReview: REVIEW_OK.includes(o.status) && !review, review: review ? { stars: review.stars, approved: review.approved } : null
   });
 }
@@ -132,6 +134,40 @@ function payment(o, env) {
     account: env.BANK_ACCOUNT, iban, amount: amount.toFixed(2), vs, msg,
     spayd: `SPD*1.0*ACC:${iban}*AM:${amount.toFixed(2)}*CC:CZK*X-VS:${vs}*MSG:${msg}`
   };
+}
+
+// ── Doručení: zákazník vyplní na stránce zakázky, kam zakázku poslat ──
+const SHIP_OK = ['naceneno', 'vyroba', 'hotovo'];
+const SHIP_METHODS = { zasilkovna: 'Zásilkovna – výdejní místo', adresa: 'Doručení na adresu', osobne: 'Osobní odběr' };
+const COUNTRIES = { CZ: 'Česko', SK: 'Slovensko' };
+async function submitShipping(request, env) {
+  if (!env.ZAKAZKY) return json({ ok: false, error: 'off' }, 503);
+  const d = await request.json().catch(() => ({}));
+  const o = await loadOrder(env, d.id);
+  if (!o) return json({ ok: false, error: 'not_found' }, 404);
+  if (!SHIP_OK.includes(o.status)) return json({ ok: false, error: 'closed' }, 409);
+  const method = SHIP_METHODS[d.method] ? d.method : null;
+  const t = (k, n = 120) => str(d[k]).slice(0, n);
+  const sh = { method, country: COUNTRIES[d.country] ? d.country : 'CZ', name: t('name', 80), phone: t('phone', 30), note: t('note', 300), at: new Date().toISOString() };
+  const phoneOk = /^\+?[\d\s]{9,16}$/.test(sh.phone);
+  if (!method) return json({ ok: false, error: 'method' }, 400);
+  if (method === 'zasilkovna') {
+    sh.point = t('point', 200);
+    if (!sh.point || !phoneOk) return json({ ok: false, error: 'invalid' }, 400);
+  } else if (method === 'adresa') {
+    Object.assign(sh, { street: t('street'), city: t('city', 80), zip: t('zip', 10) });
+    if (!sh.name || !sh.street || !sh.city || !/^\d{3}\s?\d{2}$/.test(sh.zip) || !phoneOk) return json({ ok: false, error: 'invalid' }, 400);
+  }
+  o.shipping = sh;
+  await saveOrder(env, o);
+  // dát vědět, že zákazník vyplnil doručení
+  const lines = [['Zakázka', `${o.name} (${o.id})`], ['Způsob', SHIP_METHODS[method]]];
+  if (method === 'zasilkovna') lines.push(['Výdejní místo', `${sh.point} (${COUNTRIES[sh.country]})`], ['Telefon', sh.phone]);
+  if (method === 'adresa') lines.push(['Adresa', `${sh.name}\n${sh.street}\n${sh.zip} ${sh.city}\n${COUNTRIES[sh.country]}`], ['Telefon', sh.phone]);
+  if (sh.note) lines.push(['Poznámka', sh.note]);
+  lines.push(['Správa', `${SITE}/sprava#${o.id}`]);
+  await env.MAIL.send(new EmailMessage(FROM, TO, await buildMime({ subject: `Doručení vyplněno – ${o.name}`, replyTo: o.email || FROM, rows: lines, files: [] }))).catch(() => {});
+  return json({ ok: true, shipping: sh });
 }
 
 async function publicReviews(env) {
