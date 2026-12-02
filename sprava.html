@@ -257,6 +257,9 @@
         t.textContent = 'Aktualizuji…';
         api('faktura', { id: t.dataset.reinv }).then(d => { t.textContent = d.ok ? 'Aktualizováno ✓' : 'Nepodařilo se (' + (d.error || d.status) + ')'; if (d.ok) loadInvoices(); });
       }
+      if (t.dataset.delinv && confirm(`Smazat fakturu č. ${t.dataset.delinv}? Číslo se uvolní pro další fakturu a zakázka se vrátí na nezaplacenou.`)) {
+        api('faktura-smazat', { number: t.dataset.delinv }).then(d => { if (d.ok) load(); else alert(d.error === 'not_last' ? 'Smazat jde jen poslední fakturu v řadě.' : 'Nepodařilo se (' + (d.error || d.status) + ').'); });
+      }
       if (t.dataset.askcopy) {
         const ta = document.querySelector(`[data-ask="${t.dataset.askcopy}"]`);
         navigator.clipboard.writeText(ta.value).then(() => { t.textContent = 'Zkopírováno ✓'; });
@@ -281,7 +284,7 @@
       api('faktury').then(d => {
         if (!d.ok) return;
         $('invoices').innerHTML = d.invoices.length ? '<div class="rev"><table class="inv-table"><thead><tr><th>Číslo</th><th>Datum</th><th>Odběratel</th><th class="r">Částka</th><th></th></tr></thead><tbody>' +
-          d.invoices.map(f => `<tr><td><strong>${esc(f.number)}</strong></td><td>${esc(f.issued || '')}</td><td>${esc(f.buyer || '')}</td><td class="r">${Number(f.total || 0).toLocaleString('cs-CZ')} Kč</td><td><a href="/faktura?n=${esc(f.number)}" target="_blank" rel="noopener" style="color:#8fa9f5">PDF</a></td></tr>`).join('') +
+          d.invoices.map((f, i) => `<tr><td><strong>${esc(f.number)}</strong></td><td>${esc(f.issued || '')}</td><td>${esc(f.buyer || '')}</td><td class="r">${Number(f.total || 0).toLocaleString('cs-CZ')} Kč</td><td><a href="/faktura?n=${esc(f.number)}" target="_blank" rel="noopener" style="color:#8fa9f5">PDF</a> ${i === 0 ? `<button type="button" class="btn-s danger" data-delinv="${esc(f.number)}" title="Smazat jde jen poslední fakturu v řadě">Smazat</button>` : ''}</td></tr>`).join('') +
           '</tbody></table></div>' : '<p class="muted">Zatím žádné. Faktura vznikne po zaškrtnutí „Zaplaceno“ u zakázky s cenou.</p>';
       });
     }

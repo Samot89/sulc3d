@@ -48,6 +48,7 @@ export default {
         if (route === '/api/admin/pozvanka' && request.method === 'POST') return await adminInvite(request, env);
         if (route === '/api/admin/faktura' && request.method === 'POST') return await adminInvoice(request, env);
         if (route === '/api/admin/faktury' && request.method === 'GET') return await adminInvoices(env);
+        if (route === '/api/admin/faktura-smazat' && request.method === 'POST') return await adminInvoiceDelete(request, env);
       }
       return json({ ok: false, error: 'not_found' }, 404);
     } catch (err) {
@@ -235,6 +236,7 @@ async function issueInvoice(env, o, keepNumber) {
   const amount = parseAmount(o.price);
   if (!amount) return 'price';                       // rozsah nebo text – nejde vystavit
   const paidAt = o.paidAt || new Date().toISOString();
+  if (!o.no) o.no = await nextNumber(env, 'zakazka'); // starší zakázka bez čísla dostane číslo s první fakturou
   const number = keepNumber || await nextNumber(env, 'faktura', new Date(paidAt));
   const day = paidAt.slice(0, 10);
   const inv = {
@@ -269,6 +271,23 @@ async function adminInvoice(request, env) {
   await saveOrder(env, o);
   return json({ ok: true, order: o });
 }
+// Smazat jde jen POSLEDNÍ fakturu v roce (oprava omylu) – řada tak nikdy nemá díru; počítadlo se vrátí o 1
+async function adminInvoiceDelete(request, env) {
+  const d = await request.json().catch(() => ({}));
+  const number = String(d.number || '').replace(/\D/g, '');
+  const inv = number && await env.ZAKAZKY.get('f:' + number, 'json');
+  if (!inv) return json({ ok: false, error: 'not_found' }, 404);
+  const year = new Date(inv.paidAt || inv.issued).getFullYear();
+  const key = `counter:faktura:${year}`;
+  const n = parseInt(await env.ZAKAZKY.get(key), 10) || 0;
+  if (number !== String(year).slice(2) + String(n).padStart(2, '0')) return json({ ok: false, error: 'not_last' }, 409);
+  await env.ZAKAZKY.delete('f:' + number);
+  await env.ZAKAZKY.put(key, String(n - 1));
+  const o = await loadOrder(env, inv.orderId);
+  if (o && o.invoice && o.invoice.number === number) { delete o.invoice; o.paid = false; await saveOrder(env, o); }
+  return json({ ok: true });
+}
+
 async function adminInvoices(env) {
   const list = [];
   let cursor;
