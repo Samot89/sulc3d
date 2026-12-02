@@ -117,7 +117,7 @@
           return `<li class="${cls}"><span class="dot">${i < idx ? '✓' : i + 1}</span><span>${label}</span>${when[key] ? `<time>${date(when[key])}</time>` : '<span></span>'}</li>`;
         }).join('') + '</ol>';
       }
-      if (d.price) html += `<div class="box">Cena: <strong>${esc(d.price)}</strong>${d.paid ? ' · <span style="color:#34d399;font-weight:700">Zaplaceno ✓</span>' : ''}</div>`;
+      if (d.price) html += `<div class="box">Cena: <strong>${esc(/^[\d\s.,]+$/.test(d.price.trim()) ? d.price.trim() + ' Kč' : d.price)}</strong>${d.paid ? ' · <span style="color:#34d399;font-weight:700">Zaplaceno ✓</span>' : ''}</div>`;
       if (d.payment) {
         const p = d.payment, amount = Number(p.amount).toLocaleString('cs-CZ', { minimumFractionDigits: Number.isInteger(Number(p.amount)) ? 0 : 2, maximumFractionDigits: 2 });
         html += `<div class="box pay">
