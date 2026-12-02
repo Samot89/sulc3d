@@ -11,7 +11,7 @@ const MAX_BYTES = 10 * 1024 * 1024;    // stejný limit jako ve formuláři
 // pořadí a popisky polí v e-mailu
 const FIELDS = [
   ['name', 'Jméno'], ['email', 'E-mail'], ['telefon', 'Telefon'], ['sluzba', 'Služba'],
-  ['material', 'Materiál'], ['pocet_kusu', 'Počet kusů'], ['message', 'Popis'], ['odhad', 'Orientační odhad']
+  ['material', 'Materiál'], ['pocet_kusu', 'Počet kusů'], ['termin', 'Termín'], ['message', 'Popis'], ['odhad', 'Orientační odhad']
 ];
 
 // ── Zakázky (Cloudflare KV, binding ZAKAZKY) ──
@@ -99,9 +99,39 @@ async function publicOrder(url, env) {
   const review = await env.ZAKAZKY.get('r:' + o.id, 'json');
   return json({
     ok: true, id: o.id, created: o.created, name: firstName(o.name), status: o.status,
-    statusLabel: STATUSES[o.status], history: o.history, items: o.items, price: o.price || '', note: o.publicNote || '',
+    statusLabel: STATUSES[o.status], history: o.history, items: o.items, deadline: o.deadline || '', price: o.price || '', note: o.publicNote || '',
+    paid: !!o.paid, payment: payment(o, env),
     canReview: REVIEW_OK.includes(o.status) && !review, review: review ? { stars: review.stars, approved: review.approved } : null
   });
+}
+
+// ── Platba převodem (QR Platba, formát SPAYD) ──
+// Číslo účtu je proměnná BANK_ACCOUNT ve wrangler.jsonc. Variabilní symbol = datum a čas přijetí zakázky (RRMMDDHHmm).
+function czIban(acc) {
+  const m = (acc || '').replace(/\s/g, '').match(/^(?:(\d{1,6})-)?(\d{2,10})\/(\d{4})$/);
+  if (!m) return null;
+  const bban = m[3] + (m[1] || '').padStart(6, '0') + m[2].padStart(10, '0');
+  const mod = (bban + '123500').split('').reduce((r, d) => (r * 10 + +d) % 97, 0); // „CZ00“ → 1235 00
+  return 'CZ' + String(98 - mod).padStart(2, '0') + bban;
+}
+const orderVs = o => o.created.slice(2, 16).replace(/\D/g, '').slice(0, 10);
+// „350 Kč“, „1 200 Kč“, „350,50“ → číslo; rozsah nebo text bez čísla → null
+function parseAmount(price) {
+  const nums = String(price || '').replace(/(\d)[\s ](?=\d{3}\b)/g, '$1').match(/\d+(?:[.,]\d{1,2})?/g);
+  if (!nums || nums.length !== 1) return null;
+  const v = parseFloat(nums[0].replace(',', '.'));
+  return v > 0 && v < 1000000 ? v : null;
+}
+function payment(o, env) {
+  const iban = czIban(env.BANK_ACCOUNT);
+  if (!iban || o.paid || !['naceneno', 'vyroba', 'hotovo'].includes(o.status)) return null;
+  const amount = parseAmount(o.price);
+  if (!amount) return null;
+  const vs = orderVs(o), msg = 'SULC3D ZAKAZKA ' + o.id.toUpperCase();
+  return {
+    account: env.BANK_ACCOUNT, iban, amount: amount.toFixed(2), vs, msg,
+    spayd: `SPD*1.0*ACC:${iban}*AM:${amount.toFixed(2)}*CC:CZK*X-VS:${vs}*MSG:${msg}`
+  };
 }
 
 async function publicReviews(env) {
@@ -165,6 +195,7 @@ async function adminUpdate(request, env) {
   if (typeof d.price === 'string') o.price = d.price.slice(0, 60);
   if (typeof d.note === 'string') o.note = d.note.slice(0, 2000);           // jen pro tebe
   if (typeof d.publicNote === 'string') o.publicNote = d.publicNote.slice(0, 400); // uvidí zákazník
+  if (typeof d.paid === 'boolean') o.paid = d.paid;
   await saveOrder(env, o);
   return json({ ok: true, order: o });
 }
@@ -236,7 +267,7 @@ async function handleInquiry(request, env) {
       const f = k => str(form.get(k));
       await saveOrder(env, {
         id, created: now, status: 'prijato', history: [{ status: 'prijato', at: now }],
-        name, email, phone: f('telefon'), service: f('sluzba'), material: f('material'), qty: f('pocet_kusu'),
+        name, email, phone: f('telefon'), service: f('sluzba'), material: f('material'), qty: f('pocet_kusu'), deadline: f('termin'),
         message: f('message').slice(0, 5000), estimate: f('odhad').slice(0, 5000),
         items: files.map(x => x.name), price: '', note: '', publicNote: ''
       });
@@ -247,7 +278,7 @@ async function handleInquiry(request, env) {
     }
   }
 
-  const subject = `Nová poptávka – 3D tisk – ${name}`;
+  const subject = `${/^Expres/.test(str(form.get('termin'))) ? '⚡ EXPRES – ' : ''}Nová poptávka – 3D tisk – ${name}`;
   const raw = await buildMime({ subject, replyTo: email, rows, files });
   await env.MAIL.send(new EmailMessage(FROM, TO, raw));
   return json({ ok: true, id });

@@ -167,8 +167,8 @@
         <details class="o" id="o-${o.id}"${o.id === open ? ' open' : ''}>
           <summary>
             <span class="when">${date(o.created)}</span>
-            <span class="who">${esc(o.name)}<small>${esc(o.service || '')}</small></span>
-            <span>${esc(o.price || '')}</span>
+            <span class="who">${/^Expres/.test(o.deadline || '') ? '<span class="st st-zruseno" style="margin-right:0.4rem">⚡ Expres</span>' : ''}${esc(o.name)}<small>${esc(o.service || '')}</small></span>
+            <span>${esc(o.price || '')}${o.paid ? ' <span style="color:#34d399" title="Zaplaceno">✓</span>' : ''}</span>
             <span class="st st-${o.status}">${S[o.status]}</span>
           </summary>
           <div class="body">
@@ -177,7 +177,7 @@
               <div class="kv">
                 <a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('Vaše poptávka 3D tisku (' + o.id + ')')}">${esc(o.email)}</a><br>
                 ${o.phone ? `<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>` : ''}
-                <span>Materiál:</span> ${esc(o.material || '–')} · <span>kusů:</span> ${esc(o.qty || '–')}
+                <span>Materiál:</span> ${esc(o.material || '–')} · <span>kusů:</span> ${esc(o.qty || '–')}${o.deadline ? `<br><span>Termín:</span> ${esc(o.deadline)}` : ''}
               </div>
               ${o.message ? `<h4>Popis</h4><pre>${esc(o.message)}</pre>` : ''}
               ${o.estimate ? `<h4>Odhad z webu</h4><pre>${esc(o.estimate)}</pre>` : ''}
@@ -188,7 +188,8 @@
             <div>
               <h4>Upravit</h4>
               <div class="field"><label>Stav</label><select data-k="status">${Object.entries(S).map(([k, l]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
-              <div class="field"><label>Cena (uvidí zákazník)</label><input type="text" data-k="price" value="${esc(o.price)}" placeholder="např. 350 Kč" /></div>
+              <div class="field"><label>Cena (uvidí zákazník; jedna částka = QR platba na jeho stránce)</label><input type="text" data-k="price" value="${esc(o.price)}" placeholder="např. 350 Kč" /></div>
+              <label class="check" style="margin-bottom:0.8rem"><input type="checkbox" data-paid ${o.paid ? 'checked' : ''} /> Zaplaceno <span class="muted">(VS ${o.created.slice(2, 16).replace(/\D/g, '').slice(0, 10)})</span></label>
               <div class="field"><label>Zpráva pro zákazníka (uvidí ji na stránce zakázky)</label><textarea data-k="publicNote" rows="2">${esc(o.publicNote)}</textarea></div>
               <div class="field"><label>Moje poznámka (jen pro tebe)</label><textarea data-k="note" rows="3">${esc(o.note)}</textarea></div>
               <div class="acts">
@@ -216,6 +217,7 @@
       if (t.dataset.save) {
         const box = $('o-' + t.dataset.save), body = { id: t.dataset.save };
         box.querySelectorAll('[data-k]').forEach(el => { body[el.dataset.k] = el.value; });
+        body.paid = box.querySelector('[data-paid]').checked;
         const msg = box.querySelector('[data-msg]'); msg.textContent = 'Ukládám…';
         api('zakazka', body).then(d => {
           if (!d.ok) { msg.textContent = 'Uložení selhalo (' + (d.error || d.status) + ').'; return; }

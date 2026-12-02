@@ -393,3 +393,6 @@ fieldset:disabled .field { opacity: 0.45; }
 @media (max-width: 480px) {
   .row.three.color-row { grid-template-columns: 1fr; }
 }
+
+/* Sdílet návrh */
+.share-btn { margin-top: 0.6rem; }

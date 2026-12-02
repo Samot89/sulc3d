@@ -368,6 +368,63 @@
     window.addEventListener('pageshow', e => { if (e.persisted) refresh(); });
   }
 
+  // ── Sdílení návrhu z konfigurátoru ──
+  // Všechna pole formuláře #cfg se uloží do adresy (?id=hodnota…); otevřením odkazu se návrh obnoví.
+  function setupShare() {
+    const form = document.getElementById('cfg'), order = document.getElementById('order');
+    if (!form || !order || document.getElementById('contactForm')) return;
+    const fields = () => [...form.querySelectorAll('input[id], select[id], textarea[id]')].filter(el => el.type !== 'file');
+    // 1) obnovit návrh z adresy
+    const q = new URLSearchParams(location.search);
+    const apply = () => {
+      let n = 0;
+      fields().forEach(el => {
+        if (!q.has(el.id)) return;
+        const v = q.get(el.id);
+        if (el.type === 'checkbox') el.checked = v === '1';
+        else if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === v)) return;
+        else el.value = v;
+        n++;
+      });
+      return n;
+    };
+    const fire = () => fields().forEach(el => {
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    if (apply()) {
+      // každé pole „ručně změnit“ – stránky tak vezmou hodnoty jako zadané uživatelem. Druhý průchod
+      // vrátí hodnoty, které stránka mezitím sama dopočítala (např. délka přechodu u redukce).
+      fire();
+      apply();
+      fire();
+    }
+    // 2) tlačítko „Sdílet návrh“
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-secondary share-btn';
+    btn.textContent = '🔗 Sdílet návrh';
+    btn.title = 'Zkopíruje odkaz, který otevře konfigurátor přesně s tímhle nastavením';
+    order.after(btn);
+    btn.addEventListener('click', () => {
+      const p = new URLSearchParams();
+      fields().forEach(el => {
+        const v = el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value;
+        if (v !== '') p.set(el.id, v);
+      });
+      const url = location.origin + location.pathname + '?' + p;
+      history.replaceState(null, '', '?' + p);
+      const done = t => { btn.textContent = t; setTimeout(() => { btn.textContent = '🔗 Sdílet návrh'; }, 2500); };
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        navigator.share({ title: document.title, url }).catch(() => {});
+      } else {
+        navigator.clipboard.writeText(url).then(() => done('Odkaz zkopírován ✓'), () => prompt('Zkopírujte odkaz:', url));
+      }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupShare);
+  else setupShare();
+
   // ── Nastavení tisku: výška vrstvy, počet perimetrů, výplň ──
   // print = { layer: '0.20', perimeters: 3, infill: 15 }; null = zákazník ještě nevybral
   function validPrint(p) {

@@ -17,7 +17,9 @@
   ],
   // heslo správy /sprava: jen otisk SHA-256 (heslo samo je v Obsidianu v 🔒 Přístupy)
   "vars": {
-    "ADMIN_KEY_SHA256": "b84e4b270c0992622fde924dada796b36d6b4d5bf581b4d01eac9a370c738345"
+    "ADMIN_KEY_SHA256": "b84e4b270c0992622fde924dada796b36d6b4d5bf581b4d01eac9a370c738345",
+    // účet pro QR platbu na stránce zakázky (MONETA Money Bank)
+    "BANK_ACCOUNT": "188454679/0600"
   },
   "keep_vars": true,
   // poptávky z formuláře → e-mail (Cloudflare Email Routing, adresa musí být ověřená)

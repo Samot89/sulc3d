@@ -1,0 +1,25 @@
+/* Návody – článková stránka (navazuje na konfigurator.css) */
+.article { max-width: 760px; margin: 0 auto 4rem; padding: 0 5%; line-height: 1.75; }
+.article section { margin-bottom: 2.2rem; }
+.article h2 { font-size: 1.35rem; margin: 0 0 0.7rem; letter-spacing: -0.3px; }
+.article p { margin: 0 0 0.9rem; color: var(--text); }
+.article ul, .article ol { margin: 0 0 0.9rem 1.3rem; }
+.article li { margin-bottom: 0.4rem; }
+.article a { color: #8fa9f5; }
+.article .muted { color: var(--muted); font-size: 0.9rem; }
+.tip { background: rgba(79,123,239,0.08); border: 1px solid rgba(79,123,239,0.3); border-radius: 12px; padding: 0.9rem 1.1rem; margin: 0.5rem 0 1rem; }
+.cta { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.6rem; text-align: center; margin: 2.5rem 0 1.5rem; }
+.cta p { color: var(--muted); }
+.cta .btn-primary { display: inline-block; width: auto; color: #fff; text-decoration: none; }
+.table-wrap { overflow-x: auto; margin-bottom: 0.6rem; }
+.article table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 520px; }
+.article th, .article td { border: 1px solid var(--border); padding: 0.55rem 0.7rem; text-align: left; vertical-align: top; }
+.article thead th { background: var(--card); }
+.article tbody th { color: var(--muted); font-weight: 600; }
+.back { margin-top: 2rem; }
+.nav-grid { display: grid; gap: 1.2rem; }
+.nav-grid .tool-card { display: block; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.6rem; text-decoration: none; color: var(--text); transition: border-color 0.3s, transform 0.3s; }
+.nav-grid .tool-card:hover { border-color: rgba(79,123,239,0.4); transform: translateY(-3px); }
+.nav-grid .tech-name { font-size: 1.15rem; margin: 0 0 0.4rem; }
+.nav-grid .tech-desc { color: var(--muted); margin: 0 0 0.7rem; font-size: 0.95rem; }
+.nav-grid .tool-link { color: #6b8ff2; font-weight: 700; font-size: 0.9rem; }

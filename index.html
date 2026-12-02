@@ -171,6 +171,8 @@
     }
 
     .nav-cta:hover { opacity: 0.85; transform: translateY(-1px); }
+    .form-hint { display: block; font-size: 0.8rem; color: #fbbf24; margin-top: 0.35rem; }
+    .form-hint[hidden] { display: none; }
     .cart-badge {
       display: inline-grid; place-items: center;
       min-width: 1.35em; height: 1.35em; padding: 0 0.3em; margin-left: 0.45em;
@@ -1388,7 +1390,7 @@
       <div class="step-num" data-n="01" aria-hidden="true"></div>
       <div class="step-icon">✏️</div>
       <h3 class="step-title">Pošlete podklady</h3>
-      <p class="step-desc">Stačí náčrt na papíře, výkres, fotka dílu, rozměry nebo slovní popis. Náčrt nebo fotku nahrajte rovnou do <a href="#naceneni">poptávky</a>. Čím více informací, tím přesnější model.</p>
+      <p class="step-desc">Stačí náčrt na papíře, výkres, fotka dílu, rozměry nebo slovní popis. Náčrt nebo fotku nahrajte rovnou do <a href="#naceneni">poptávky</a> (<a href="/navody/jak-vyfotit-dil">jak na to</a>). Čím více informací, tím přesnější model.</p>
     </div>
     <div class="step-card reveal">
       <div class="step-num" data-n="02" aria-hidden="true"></div>
@@ -1448,7 +1450,7 @@
 <section class="alt" id="materialy">
   <div class="section-tag">Materiály</div>
   <h2 class="section-title">Přehled materiálů</h2>
-  <p class="section-sub">Vyberte materiál podle vlastností, které váš díl potřebuje. Nevíte si rady? Poradíme.</p>
+  <p class="section-sub">Vyberte materiál podle vlastností, které váš díl potřebuje. Nevíte si rady? Poradíme – nebo si přečtěte návod <a href="/navody/pla-petg-asa-tpu">PLA, PETG, ASA, nebo TPU?</a></p>
   <div class="table-wrap reveal">
     <table class="materials-table">
       <thead>
@@ -1521,7 +1523,7 @@
 <section class="alt" id="faq">
   <div class="section-tag">Časté otázky</div>
   <h2 class="section-title">FAQ</h2>
-  <p class="section-sub">Odpovědi na nejčastější otázky zákazníků.</p>
+  <p class="section-sub">Odpovědi na nejčastější otázky zákazníků. Podrobnější rady najdete v <a href="/navody/">návodech</a>.</p>
   <div class="faq-list reveal">
     <div class="faq-item">
       <button type="button" class="faq-q" aria-expanded="false">Jaké formáty souborů přijímáte? <span aria-hidden="true">+</span></button>
@@ -1608,6 +1610,16 @@
         <label for="kusu">Počet kusů</label>
         <input type="number" id="kusu" name="pocet_kusu" min="1" value="1" inputmode="numeric" />
       </div>
+    </div>
+    <div class="form-group">
+      <label for="termin">Kdy to potřebujete?</label>
+      <select id="termin" name="termin">
+        <option value="Nespěchá (do 2 týdnů)">Nespěchá (do 2 týdnů)</option>
+        <option value="Do týdne">Do týdne</option>
+        <option value="Expres (do 2–3 pracovních dnů)">Expres (do 2–3 pracovních dnů)</option>
+        <option value="K určitému datu (uvedu v popisu)">K určitému datu (uvedu v popisu)</option>
+      </select>
+      <small class="form-hint" id="terminHint" hidden>U expresu se snažíme vyhovět, příplatek podle náročnosti uvedeme v nabídce.</small>
     </div>
     <div class="form-group">
       <label for="message">Popis objednávky</label>
@@ -1700,6 +1712,7 @@
       <h3>Informace</h3>
       <a href="#jak-to-funguje">Jak to funguje</a>
       <a href="#faq">Časté otázky</a>
+      <a href="/navody/">Návody a rady</a>
       <a href="#naceneni">Nezávazná poptávka</a>
     </div>
     <div class="footer-col">
@@ -1881,6 +1894,11 @@
     showFileInfo(errors);
     renderList();
   }
+
+  // termín: u expresu ukázat poznámku o příplatku
+  document.getElementById('termin').addEventListener('change', e => {
+    document.getElementById('terminHint').hidden = !/^Expres/.test(e.target.value);
+  });
 
   // s náčrtem jde i o modelování – přepnout službu, pokud zákazník nechal výchozí „3D tisk“
   function syncService() {

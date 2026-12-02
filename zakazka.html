@@ -38,6 +38,16 @@
     .stars input:focus-visible + label { outline: 2px solid var(--blue); border-radius: 4px; }
     .review textarea { width: 100%; }
     .state { text-align: center; color: var(--muted); padding: 2rem 0; }
+    .pay { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; }
+    .qr { width: 180px; height: 180px; background: #fff; border-radius: 10px; padding: 6px; flex: none; }
+    .qr svg { width: 100%; height: 100%; display: block; }
+    .pay-info { flex: 1; min-width: 220px; }
+    .pay-info .muted { color: var(--muted); font-size: 0.85rem; margin: 0.2rem 0 0.6rem; }
+    .pay dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.9rem; margin: 0; font-size: 0.92rem; }
+    .pay dt { color: var(--muted); }
+    .pay dd { margin: 0; font-weight: 700; }
+    .pay dd.small { font-weight: 400; font-size: 0.82rem; }
+    .copy { background: none; border: 1px solid rgba(255,255,255,0.2); color: var(--muted); border-radius: 50px; font: inherit; font-size: 0.72rem; padding: 0.05rem 0.55rem; margin-left: 0.3rem; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -87,7 +97,7 @@
       const when = {};
       d.history.forEach(h => { when[h.status] = h.at; });
       const idx = STEPS.findIndex(s => s[0] === d.status);
-      let html = `<div class="meta"><span>Zakázka <strong>${esc(d.id)}</strong></span><span>Přijata <strong>${date(d.created)}</strong></span></div>`;
+      let html = `<div class="meta"><span>Zakázka <strong>${esc(d.id)}</strong></span><span>Přijata <strong>${date(d.created)}</strong></span>${d.deadline ? `<span>Termín <strong>${esc(d.deadline)}</strong></span>` : ''}</div>`;
       if (d.name) html += `<p style="margin-bottom:1.2rem;">Dobrý den, ${esc(d.name)}, tady vidíte, jak je na tom vaše zakázka.</p>`;
       if (d.status === 'zruseno') {
         html += '<div class="box cancel"><strong>Zakázka byla zrušena.</strong> Pokud to je omyl, ozvěte se nám prosím.</div>';
@@ -97,7 +107,23 @@
           return `<li class="${cls}"><span class="dot">${i < idx ? '✓' : i + 1}</span><span>${label}</span>${when[key] ? `<time>${date(when[key])}</time>` : '<span></span>'}</li>`;
         }).join('') + '</ol>';
       }
-      if (d.price) html += `<div class="box">Cena: <strong>${esc(d.price)}</strong></div>`;
+      if (d.price) html += `<div class="box">Cena: <strong>${esc(d.price)}</strong>${d.paid ? ' · <span style="color:#34d399;font-weight:700">Zaplaceno ✓</span>' : ''}</div>`;
+      if (d.payment) {
+        const p = d.payment, amount = Number(p.amount).toLocaleString('cs-CZ', { minimumFractionDigits: Number.isInteger(Number(p.amount)) ? 0 : 2, maximumFractionDigits: 2 });
+        html += `<div class="box pay">
+          <div class="qr" id="qr" role="img" aria-label="QR kód pro platbu ${amount} Kč"></div>
+          <div class="pay-info">
+            <strong>Zaplatit převodem</strong>
+            <p class="muted">Naskenujte QR kód v aplikaci své banky, údaje se vyplní samy.</p>
+            <dl>
+              <dt>Částka</dt><dd>${amount} Kč</dd>
+              <dt>Účet</dt><dd>${esc(p.account)} <button type="button" class="copy" data-copy="${esc(p.account)}">kopírovat</button></dd>
+              <dt>Variabilní symbol</dt><dd>${esc(p.vs)} <button type="button" class="copy" data-copy="${esc(p.vs)}">kopírovat</button></dd>
+              <dt>IBAN</dt><dd class="small">${esc(p.iban.replace(/(.{4})/g, '$1 ').trim())}</dd>
+            </dl>
+          </div>
+        </div>`;
+      }
       if (d.note) html += `<div class="box">${esc(d.note).replace(/\n/g, '<br>')}</div>`;
       if (d.items && d.items.length) html += `<div><strong>Soubory:</strong><ul class="items">${d.items.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`;
       if (d.review) {
@@ -115,6 +141,20 @@
         </form>`;
       }
       out.innerHTML = html;
+      // QR kód (knihovna se načte jen tehdy, když je co platit)
+      if (d.payment) {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+        s.onload = () => {
+          const qr = qrcode(0, 'M'); qr.addData(d.payment.spayd); qr.make();
+          document.getElementById('qr').innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+        };
+        document.head.append(s);
+      }
+      out.addEventListener('click', e => {
+        const b = e.target.closest('[data-copy]'); if (!b) return;
+        navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = 'zkopírováno ✓'; });
+      });
       const form = document.getElementById('rev');
       if (!form) return;
       form.addEventListener('submit', e => {
