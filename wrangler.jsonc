@@ -19,7 +19,13 @@
   "vars": {
     "ADMIN_KEY_SHA256": "b84e4b270c0992622fde924dada796b36d6b4d5bf581b4d01eac9a370c738345",
     // účet pro QR platbu na stránce zakázky (MONETA Money Bank)
-    "BANK_ACCOUNT": "188454679/0600"
+    "BANK_ACCOUNT": "188454679/0600",
+    // dodavatel na fakturách (neplátce DPH); SELLER_ADDRESS = místo podnikání z živnostenského rejstříku
+    "SELLER_NAME": "Tomáš Šulc",
+    "SELLER_ICO": "09534610",
+    "SELLER_ADDRESS": "Havlíčkova 413, 398 11 Protivín",
+    "SELLER_PHONE": "733 524 062",
+    "SELLER_NOTE": "Fyzická osoba zapsaná v živnostenském rejstříku. Nejsem plátce DPH."
   },
   "keep_vars": true,
   // poptávky z formuláře → e-mail (Cloudflare Email Routing, adresa musí být ověřená)

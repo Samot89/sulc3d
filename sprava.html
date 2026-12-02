@@ -51,6 +51,10 @@
     }
     .ask textarea:focus, .bar input:focus { border-color: var(--blue); }
     .bar input { width: auto; font-size: 0.9rem; }
+    .inv { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.3); border-radius: 10px; padding: 0.6rem 0.8rem; margin-bottom: 0.9rem; font-size: 0.9rem; }
+    .inv-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .inv-table th, .inv-table td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--border); }
+    .inv-table .r { text-align: right; }
     .invite { margin-bottom: 1.2rem; border-color: rgba(251,191,36,0.35); }
     .invite > summary { grid-template-columns: 1fr; }
     .muted { color: var(--muted); }
@@ -103,6 +107,8 @@
       <button type="button" class="btn-s" id="reload">↻ Obnovit</button>
     </div>
     <div id="list"></div>
+    <h2 class="sec">Faktury</h2>
+    <div id="invoices"><p class="muted">Načítám…</p></div>
     <h2 class="sec">Recenze ke schválení</h2>
     <div id="pending"></div>
     <h2 class="sec">Zveřejněné recenze</h2>
@@ -135,7 +141,7 @@
         if (d.status === 401) { store.set(''); return showLogin(key ? 'Heslo nesouhlasí.' : ''); }
         if (!d.ok) return showLogin('Správa teď nejde načíst (' + (d.error || d.status) + ').');
         data = d; $('login').hidden = true; $('app').hidden = false; $('logout').hidden = false;
-        render();
+        render(); loadInvoices();
       }).catch(() => showLogin('Správa teď nejde načíst. Zkuste to znovu.'));
     }
 
@@ -170,12 +176,12 @@
       $('counts').innerHTML = [['aktivni', 'Rozpracované'], ...Object.entries(S), ['vse', 'Vše']]
         .map(([k, l]) => `<button type="button" class="chip${filter === k ? ' on' : ''}" data-f="${k}">${l} (${count(k)})</button>`).join('');
       const list = data.orders.filter(o => (filter === 'aktivni' ? active(o) : filter === 'vse' || o.status === filter) &&
-        (!q || [o.name, o.email, o.phone, o.message, o.estimate, o.note, o.id].join(' ').toLowerCase().includes(q)));
+        (!q || [o.name, o.email, o.phone, o.message, o.estimate, o.note, o.id, o.no, o.invoice && o.invoice.number].join(' ').toLowerCase().includes(q)));
       const open = location.hash.slice(1);
       $('list').innerHTML = list.length ? list.map(o => `
         <details class="o" id="o-${o.id}"${o.id === open ? ' open' : ''}>
           <summary>
-            <span class="when">${date(o.created)}</span>
+            <span class="when">${o.no ? '<b>č. ' + esc(o.no) + '</b> · ' : ''}${date(o.created)}</span>
             <span class="who">${/^Expres/.test(o.deadline || '') ? '<span class="st st-zruseno" style="margin-right:0.4rem">⚡ Expres</span>' : ''}${esc(o.name)}<small>${esc(o.service || '')}</small></span>
             <span>${esc(o.price || '')}${o.paid ? ' <span style="color:#34d399" title="Zaplaceno">✓</span>' : ''}</span>
             <span class="st st-${o.status}">${S[o.status]}</span>
@@ -188,6 +194,7 @@
                 ${o.phone ? `<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>` : ''}
                 <span>Materiál:</span> ${esc(o.material || '–')} · <span>kusů:</span> ${esc(o.qty || '–')}${o.deadline ? `<br><span>Termín:</span> ${esc(o.deadline)}` : ''}
               </div>
+              ${o.billing ? `<h4>Fakturace na firmu</h4><pre>${esc([o.billing.name, 'IČO ' + o.billing.ico + (o.billing.dic ? ', DIČ ' + o.billing.dic : ''), o.billing.street, [o.billing.zip, o.billing.city].filter(Boolean).join(' ')].filter(Boolean).join('\n'))}</pre>` : ''}
               ${o.shipping ? `<h4>Doručení</h4><pre>${esc(shipText(o.shipping))}</pre>` : (['naceneno', 'vyroba', 'hotovo'].includes(o.status) ? '<h4>Doručení</h4><pre class="muted">Zákazník ještě nevyplnil.</pre>' : '')}
               ${o.message ? `<h4>Popis</h4><pre>${esc(o.message)}</pre>` : ''}
               ${o.estimate ? `<h4>Odhad z webu</h4><pre>${esc(o.estimate)}</pre>` : ''}
@@ -199,7 +206,11 @@
               <h4>Upravit</h4>
               <div class="field"><label>Stav</label><select data-k="status">${Object.entries(S).map(([k, l]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
               <div class="field"><label>Cena (uvidí zákazník; jedna částka = QR platba na jeho stránce)</label><input type="text" data-k="price" value="${esc(o.price)}" placeholder="např. 350 Kč" /></div>
-              <label class="check" style="margin-bottom:0.8rem"><input type="checkbox" data-paid ${o.paid ? 'checked' : ''} /> Zaplaceno <span class="muted">(VS ${o.created.slice(2, 16).replace(/\D/g, '').slice(0, 10)})</span></label>
+              <label class="check" style="margin-bottom:0.8rem"><input type="checkbox" data-paid ${o.paid ? 'checked' : ''} /> Zaplaceno <span class="muted">(VS ${o.no || o.created.slice(2, 16).replace(/\D/g, '').slice(0, 10)})</span></label>
+              <div class="field"><label>Text položky na faktuře <small>(nepovinné)</small></label><input type="text" data-k="invoiceText" value="${esc(o.invoiceText)}" placeholder="3D tisk na zakázku – zakázka č. ${esc(o.no || o.id)}" /></div>
+              ${o.invoice ? `<div class="inv">🧾 Faktura č. <strong>${esc(o.invoice.number)}</strong> (${esc(o.invoice.issued)})
+                <a class="btn-s" href="/faktura?n=${esc(o.invoice.number)}" target="_blank" rel="noopener">Otevřít / PDF</a>
+                <button type="button" class="btn-s" data-reinv="${o.id}" title="Načte znovu odběratele a text položky; číslo a datum zůstanou">Aktualizovat fakturu</button></div>` : (o.paid ? '<div class="inv muted">Faktura nevznikla – cena musí být jedna částka (např. 350 Kč).</div>' : '<p class="muted" style="font-size:0.82rem;margin:-0.3rem 0 0.8rem">Faktura vznikne sama po zaškrtnutí „Zaplaceno“.</p>')}
               <div class="field"><label>Zpráva pro zákazníka (uvidí ji na stránce zakázky)</label><textarea data-k="publicNote" rows="2">${esc(o.publicNote)}</textarea></div>
               <div class="field"><label>Moje poznámka (jen pro tebe)</label><textarea data-k="note" rows="3">${esc(o.note)}</textarea></div>
               <div class="acts">
@@ -232,7 +243,9 @@
         api('zakazka', body).then(d => {
           if (!d.ok) { msg.textContent = 'Uložení selhalo (' + (d.error || d.status) + ').'; return; }
           const i = data.orders.findIndex(o => o.id === d.order.id); data.orders[i] = d.order;
-          location.hash = d.order.id; render(); $('o-' + d.order.id).querySelector('[data-msg]').textContent = 'Uloženo ✓';
+          location.hash = d.order.id; render();
+          $('o-' + d.order.id).querySelector('[data-msg]').textContent = d.invoiceError === 'price' ? 'Uloženo, ale fakturu nejde vystavit – v ceně musí být jedna částka.' : (d.order.invoice ? 'Uloženo ✓ · faktura č. ' + d.order.invoice.number : 'Uloženo ✓');
+          if (d.order.invoice) loadInvoices();
         });
       }
       if (t.dataset.copy) navigator.clipboard.writeText(location.origin + '/zakazka?id=' + t.dataset.copy).then(() => { t.textContent = 'Zkopírováno ✓'; });
@@ -240,6 +253,10 @@
         api('smazat', { id: t.dataset.del }).then(d => { if (d.ok) { data.orders = data.orders.filter(o => o.id !== t.dataset.del); render(); } });
       }
       if (t.dataset.rev) api('recenze', { id: t.dataset.rev, action: t.dataset.a }).then(d => { if (d.ok) load(); });
+      if (t.dataset.reinv) {
+        t.textContent = 'Aktualizuji…';
+        api('faktura', { id: t.dataset.reinv }).then(d => { t.textContent = d.ok ? 'Aktualizováno ✓' : 'Nepodařilo se (' + (d.error || d.status) + ')'; if (d.ok) loadInvoices(); });
+      }
       if (t.dataset.askcopy) {
         const ta = document.querySelector(`[data-ask="${t.dataset.askcopy}"]`);
         navigator.clipboard.writeText(ta.value).then(() => { t.textContent = 'Zkopírováno ✓'; });
@@ -259,6 +276,15 @@
         render();
       });
     });
+    // seznam vystavených faktur (archiv – nemaže se)
+    function loadInvoices() {
+      api('faktury').then(d => {
+        if (!d.ok) return;
+        $('invoices').innerHTML = d.invoices.length ? '<div class="rev"><table class="inv-table"><thead><tr><th>Číslo</th><th>Datum</th><th>Odběratel</th><th class="r">Částka</th><th></th></tr></thead><tbody>' +
+          d.invoices.map(f => `<tr><td><strong>${esc(f.number)}</strong></td><td>${esc(f.issued || '')}</td><td>${esc(f.buyer || '')}</td><td class="r">${Number(f.total || 0).toLocaleString('cs-CZ')} Kč</td><td><a href="/faktura?n=${esc(f.number)}" target="_blank" rel="noopener" style="color:#8fa9f5">PDF</a></td></tr>`).join('') +
+          '</tbody></table></div>' : '<p class="muted">Zatím žádné. Faktura vznikne po zaškrtnutí „Zaplaceno“ u zakázky s cenou.</p>';
+      });
+    }
     $('q').addEventListener('input', render);
     $('reload').addEventListener('click', load);
     $('logout').addEventListener('click', () => { store.set(''); key = ''; showLogin(''); });

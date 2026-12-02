@@ -38,6 +38,7 @@ export default {
       if (route === '/api/recenze' && request.method === 'GET') return await publicReviews(env);
       if (route === '/api/recenze' && request.method === 'POST') return await submitReview(request, env);
       if (route === '/api/doruceni' && request.method === 'POST') return await submitShipping(request, env);
+      if (route === '/api/faktura' && request.method === 'GET') return await publicInvoice(url, env);
       if (route.startsWith('/api/admin/')) {
         if (!(await isAdmin(request, env))) return json({ ok: false, error: 'auth' }, 401);
         if (route === '/api/admin/zakazky' && request.method === 'GET') return await adminList(env);
@@ -45,6 +46,8 @@ export default {
         if (route === '/api/admin/recenze' && request.method === 'POST') return await adminReview(request, env);
         if (route === '/api/admin/smazat' && request.method === 'POST') return await adminDelete(request, env);
         if (route === '/api/admin/pozvanka' && request.method === 'POST') return await adminInvite(request, env);
+        if (route === '/api/admin/faktura' && request.method === 'POST') return await adminInvoice(request, env);
+        if (route === '/api/admin/faktury' && request.method === 'GET') return await adminInvoices(env);
       }
       return json({ ok: false, error: 'not_found' }, 404);
     } catch (err) {
@@ -78,6 +81,14 @@ function newId() {
   return [...b].map(x => abc[x % abc.length]).join('');
 }
 const validId = id => /^[a-z2-9]{10}$/.test(id || '');
+// Číselná řada „rok + pořadí“: 2601, 2602, … 2699, 26100 – každý rok od 01. Počítadlo v KV counter:<řada>:<rok>.
+async function nextNumber(env, series, date = new Date()) {
+  const yy = String(date.getFullYear()).slice(2);
+  const key = `counter:${series}:${date.getFullYear()}`;
+  const n = (parseInt(await env.ZAKAZKY.get(key), 10) || 0) + 1;
+  await env.ZAKAZKY.put(key, String(n));
+  return yy + String(n).padStart(2, '0');
+}
 const firstName = n => (n || '').trim().split(/\s+/)[0] || '';
 
 async function saveOrder(env, o) {
@@ -99,9 +110,9 @@ async function publicOrder(url, env) {
   if (!o) return json({ ok: false, error: 'not_found' }, 404);
   const review = await env.ZAKAZKY.get('r:' + o.id, 'json');
   return json({
-    ok: true, id: o.id, created: o.created, name: firstName(o.name), status: o.status,
+    ok: true, id: o.id, no: o.no || '', created: o.created, name: firstName(o.name), status: o.status,
     statusLabel: STATUSES[o.status], history: o.history, items: o.items, deadline: o.deadline || '', price: o.price || '', note: o.publicNote || '',
-    paid: !!o.paid, payment: payment(o, env),
+    paid: !!o.paid, payment: payment(o, env), invoice: o.invoice ? { number: o.invoice.number } : null, billing: o.billing || null,
     shipping: o.shipping || null, canShip: canPay(o),
     canReview: REVIEW_OK.includes(o.status) && !review, review: review ? { stars: review.stars, approved: review.approved } : null
   });
@@ -116,7 +127,7 @@ function czIban(acc) {
   const mod = (bban + '123500').split('').reduce((r, d) => (r * 10 + +d) % 97, 0); // „CZ00“ → 1235 00
   return 'CZ' + String(98 - mod).padStart(2, '0') + bban;
 }
-const orderVs = o => o.created.slice(2, 16).replace(/\D/g, '').slice(0, 10);
+const orderVs = o => o.no || o.created.slice(2, 16).replace(/\D/g, '').slice(0, 10);
 // „350 Kč“, „1 200 Kč“, „350,50“ → číslo; rozsah nebo text bez čísla → null
 function parseAmount(price) {
   const nums = String(price || '').replace(/(\d)[\s ](?=\d{3}\b)/g, '$1').match(/\d+(?:[.,]\d{1,2})?/g);
@@ -129,7 +140,7 @@ function payment(o, env) {
   if (!iban || o.paid || !canPay(o)) return null;
   const amount = parseAmount(o.price);
   if (!amount) return null;
-  const vs = orderVs(o), msg = 'SULC3D ZAKAZKA ' + o.id.toUpperCase();
+  const vs = orderVs(o), msg = 'SULC3D ZAKAZKA ' + (o.no || o.id.toUpperCase());
   return {
     account: env.BANK_ACCOUNT, iban, amount: amount.toFixed(2), vs, msg,
     spayd: `SPD*1.0*ACC:${iban}*AM:${amount.toFixed(2)}*CC:CZK*X-VS:${vs}*MSG:${msg}`
@@ -161,15 +172,94 @@ async function submitShipping(request, env) {
     if (!sh.name || !sh.street || !sh.city || !/^\d{3}\s?\d{2}$/.test(sh.zip) || !phoneOk) return json({ ok: false, error: 'invalid' }, 400);
   }
   o.shipping = sh;
+  // nepovinné fakturační údaje firmy
+  if (d.company && str(d.company.name)) {
+    const c = d.company, ct = (k, n = 120) => str(c[k]).slice(0, n);
+    const ico = ct('ico', 12).replace(/\s/g, '');
+    if (!/^\d{6,8}$/.test(ico)) return json({ ok: false, error: 'ico' }, 400);
+    o.billing = { name: ct('name', 120), ico, dic: ct('dic', 14).replace(/\s/g, '').toUpperCase(), street: ct('street'), city: ct('city', 80), zip: ct('zip', 10), country: COUNTRIES[c.country] ? c.country : sh.country };
+  } else if (d.company === null) {
+    delete o.billing;
+  }
   await saveOrder(env, o);
   // dát vědět, že zákazník vyplnil doručení
-  const lines = [['Zakázka', `${o.name} (${o.id})`], ['Způsob', SHIP_METHODS[method]]];
+  const lines = [['Zakázka', `${o.no ? 'č. ' + o.no + ' – ' : ''}${o.name}`], ['Způsob', SHIP_METHODS[method]]];
   if (method === 'zasilkovna') lines.push(['Výdejní místo', `${sh.point} (${COUNTRIES[sh.country]})`], ['Telefon', sh.phone]);
   if (method === 'adresa') lines.push(['Adresa', `${sh.name}\n${sh.street}\n${sh.zip} ${sh.city}\n${COUNTRIES[sh.country]}`], ['Telefon', sh.phone]);
   if (sh.note) lines.push(['Poznámka', sh.note]);
   lines.push(['Správa', `${SITE}/sprava#${o.id}`]);
   await env.MAIL.send(new EmailMessage(FROM, TO, await buildMime({ subject: `Doručení vyplněno – ${o.name}`, replyTo: o.email || FROM, rows: lines, files: [] }))).catch(() => {});
   return json({ ok: true, shipping: sh });
+}
+
+// ── Faktury (neplátce DPH) ──
+// Číslo RRnn (2601, 2602…), řada po rocích (počítadlo v KV „counter:faktura:RRRR“). Faktura je snímek údajů v klíči
+// f:<číslo> BEZ expirace – daňový doklad se musí uchovávat, i když zakázka po 12 měsících zmizí.
+function seller(env) {
+  return {
+    name: env.SELLER_NAME || 'Tomáš Šulc', ico: env.SELLER_ICO || '', address: env.SELLER_ADDRESS || '',
+    note: env.SELLER_NOTE || 'Nejsem plátce DPH.', email: TO, phone: env.SELLER_PHONE || '', web: 'sulc3d.cz',
+    account: env.BANK_ACCOUNT || '', iban: czIban(env.BANK_ACCOUNT) || ''
+  };
+}
+function buyerOf(o) {
+  const c = { CZ: 'Česko', SK: 'Slovensko' };
+  if (o.billing) {
+    const b = o.billing;
+    return { name: b.name, ico: b.ico, dic: b.dic, lines: [b.street, [b.zip, b.city].filter(Boolean).join(' '), c[b.country] || ''].filter(Boolean), email: o.email || '' };
+  }
+  const s = o.shipping || {};
+  const lines = s.method === 'adresa' ? [s.street, [s.zip, s.city].filter(Boolean).join(' '), c[s.country] || ''].filter(Boolean) : [];
+  return { name: (s.method === 'adresa' && s.name) || o.name, ico: '', dic: '', lines, email: o.email || '' };
+}
+async function issueInvoice(env, o, keepNumber) {
+  const amount = parseAmount(o.price);
+  if (!amount) return 'price';                       // rozsah nebo text – nejde vystavit
+  const paidAt = o.paidAt || new Date().toISOString();
+  const number = keepNumber || await nextNumber(env, 'faktura', new Date(paidAt));
+  const day = paidAt.slice(0, 10);
+  const inv = {
+    number, orderId: o.id, orderNo: o.no || '', issued: day, taxDate: day, paidAt: day, vs: orderVs(o),
+    seller: seller(env), buyer: buyerOf(o),
+    items: [{ text: o.invoiceText || `3D tisk na zakázku – zakázka č. ${o.no || o.id}`, qty: 1, unit: amount, total: amount }],
+    total: amount, currency: 'CZK', paid: true, created: new Date().toISOString()
+  };
+  await env.ZAKAZKY.put('f:' + number, JSON.stringify(inv), { metadata: { orderId: o.id, total: amount, issued: day, buyer: inv.buyer.name } });
+  o.invoice = { number, issued: day };
+  return null;
+}
+// Faktura pro zákazníka: přes číslo zakázky (bez kontaktů navíc oproti faktuře samotné)
+async function publicInvoice(url, env) {
+  const o = await loadOrder(env, url.searchParams.get('id'));
+  if (!o || !o.invoice) return json({ ok: false, error: 'not_found' }, 404);
+  const inv = await env.ZAKAZKY.get('f:' + o.invoice.number, 'json');
+  return inv ? json({ ok: true, invoice: inv }) : json({ ok: false, error: 'not_found' }, 404);
+}
+// Správa: znovu vystavit (aktualizovat údaje odběratele a text, číslo a datum zůstanou), nebo načíst podle čísla
+async function adminInvoice(request, env) {
+  const d = await request.json().catch(() => ({}));
+  if (d.number) {
+    const inv = await env.ZAKAZKY.get('f:' + String(d.number).replace(/\D/g, ''), 'json');
+    return inv ? json({ ok: true, invoice: inv }) : json({ ok: false, error: 'not_found' }, 404);
+  }
+  const o = await loadOrder(env, d.id);
+  if (!o) return json({ ok: false, error: 'not_found' }, 404);
+  if (!o.paid) return json({ ok: false, error: 'not_paid' }, 409);
+  const err = await issueInvoice(env, o, o.invoice && o.invoice.number);
+  if (err) return json({ ok: false, error: err }, 400);
+  await saveOrder(env, o);
+  return json({ ok: true, order: o });
+}
+async function adminInvoices(env) {
+  const list = [];
+  let cursor;
+  do {
+    const page = await env.ZAKAZKY.list({ prefix: 'f:', cursor });
+    page.keys.forEach(k => list.push({ number: k.name.slice(2), ...(k.metadata || {}) }));
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+  list.sort((a, b) => b.number.localeCompare(a.number));
+  return json({ ok: true, invoices: list });
 }
 
 async function publicReviews(env) {
@@ -238,9 +328,16 @@ async function adminUpdate(request, env) {
   }
   if (typeof d.note === 'string') o.note = d.note.slice(0, 2000);           // jen pro tebe
   if (typeof d.publicNote === 'string') o.publicNote = d.publicNote.slice(0, 400); // uvidí zákazník
-  if (typeof d.paid === 'boolean') o.paid = d.paid;
+  if (typeof d.invoiceText === 'string') o.invoiceText = d.invoiceText.slice(0, 200);
+  if (typeof d.paid === 'boolean') {
+    if (d.paid && !o.paid) o.paidAt = new Date().toISOString();
+    o.paid = d.paid;
+  }
+  // po zaplacení vystavit fakturu (jednou; číslo zůstává i při odškrtnutí)
+  let invoiceError = null;
+  if (o.paid && !o.invoice) invoiceError = await issueInvoice(env, o);
   await saveOrder(env, o);
-  return json({ ok: true, order: o });
+  return json({ ok: true, order: o, invoiceError });
 }
 
 // Schválení / zamítnutí recenze; schválené se skládají do jednoho klíče pro rychlé čtení na webu
@@ -266,9 +363,9 @@ async function adminInvite(request, env) {
   const d = await request.json().catch(() => ({}));
   const name = str(d.name).slice(0, 80);
   if (!name) return json({ ok: false, error: 'invalid' }, 400);
-  const now = new Date().toISOString(), id = newId();
+  const now = new Date().toISOString(), id = newId(), no = await nextNumber(env, 'zakazka');
   const o = {
-    id, created: now, status: 'predano', history: [{ status: 'predano', at: now }], source: 'pozvanka',
+    id, no, created: now, status: 'predano', history: [{ status: 'predano', at: now }], source: 'pozvanka',
     name, email: str(d.email).slice(0, 120), phone: '', service: 'Pozvánka k hodnocení', material: '', qty: '',
     message: str(d.what).slice(0, 2000), estimate: '', items: [], price: '', note: '', publicNote: str(d.what).slice(0, 400)
   };
@@ -302,18 +399,20 @@ async function handleInquiry(request, env) {
   if (files.length) rows.push(['Přílohy', files.map(f => `${f.name} (${kb(f.size)})`).join('\n')]);
 
   // zakázka pro sledování stavu a přehled ve správě (soubory jen jménem, data jdou e-mailem)
-  let id = null;
+  let id = null, orderNo = null;
   if (env.ZAKAZKY) {
     try {
       id = newId();
       const now = new Date().toISOString();
+      orderNo = await nextNumber(env, 'zakazka');
       const f = k => str(form.get(k));
       await saveOrder(env, {
-        id, created: now, status: 'prijato', history: [{ status: 'prijato', at: now }],
+        id, no: orderNo, created: now, status: 'prijato', history: [{ status: 'prijato', at: now }],
         name, email, phone: f('telefon'), service: f('sluzba'), material: f('material'), qty: f('pocet_kusu'), deadline: f('termin'),
         message: f('message').slice(0, 5000), estimate: f('odhad').slice(0, 5000),
         items: files.map(x => x.name), price: '', note: '', publicNote: ''
       });
+      rows.unshift(['Číslo zakázky', orderNo]);
       rows.push(['Sledování zakázky', `${SITE}/zakazka?id=${id}`], ['Správa', `${SITE}/sprava#${id}`]);
     } catch (err) {
       console.error('uložení zakázky selhalo', err && err.stack || err);
@@ -321,7 +420,7 @@ async function handleInquiry(request, env) {
     }
   }
 
-  const subject = `${/^Expres/.test(str(form.get('termin'))) ? '⚡ EXPRES – ' : ''}Nová poptávka – 3D tisk – ${name}`;
+  const subject = `${/^Expres/.test(str(form.get('termin'))) ? '⚡ EXPRES – ' : ''}Nová poptávka${orderNo ? ' č. ' + orderNo : ''} – 3D tisk – ${name}`;
   const raw = await buildMime({ subject, replyTo: email, rows, files });
   await env.MAIL.send(new EmailMessage(FROM, TO, raw));
   return json({ ok: true, id });

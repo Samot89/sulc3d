@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faktura | sulc3d.cz</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #e9ebf0; color: #1b2030; font-size: 14px; line-height: 1.5; }
+    .bar { max-width: 210mm; margin: 1.2rem auto 0.8rem; display: flex; gap: 0.6rem; justify-content: flex-end; padding: 0 0.5rem; }
+    .bar button, .bar a { font: inherit; font-weight: 700; padding: 0.6rem 1.2rem; border-radius: 50px; border: none; cursor: pointer; text-decoration: none; }
+    .bar .print { background: linear-gradient(135deg, #4f7bef, #8b5cf6); color: #fff; }
+    .bar .back { background: #fff; color: #1b2030; border: 1px solid #ccd; }
+    .page { width: 210mm; min-height: 297mm; margin: 0 auto 2rem; background: #fff; padding: 18mm 16mm; box-shadow: 0 6px 30px rgba(0,0,0,0.12); position: relative; }
+    .top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12mm; }
+    .logo { font-weight: 800; font-size: 22px; letter-spacing: -0.5px; background: linear-gradient(135deg, #4f7bef, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .doc h1 { font-size: 24px; text-align: right; }
+    .doc p { text-align: right; color: #556; }
+    .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; margin-bottom: 9mm; }
+    .party h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: #4f7bef; margin-bottom: 2mm; }
+    .party .name { font-weight: 700; font-size: 15px; }
+    .party .small { color: #556; font-size: 12px; margin-top: 1.5mm; }
+    .meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; background: #f4f6fb; border-radius: 8px; padding: 4mm 5mm; margin-bottom: 8mm; }
+    .meta div span { display: block; font-size: 11px; color: #667; }
+    .meta div strong { font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 6mm; }
+    th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #667; border-bottom: 2px solid #1b2030; padding: 2mm 1mm; }
+    td { padding: 3mm 1mm; border-bottom: 1px solid #e3e6ee; vertical-align: top; }
+    .num { text-align: right; white-space: nowrap; }
+    .total { display: flex; justify-content: flex-end; margin-bottom: 8mm; }
+    .total div { min-width: 70mm; background: #1b2030; color: #fff; border-radius: 8px; padding: 4mm 6mm; display: flex; justify-content: space-between; gap: 8mm; font-size: 16px; }
+    .total strong { font-size: 19px; }
+    .paid { position: absolute; top: 62mm; right: 18mm; transform: rotate(-12deg); border: 3px solid #16a34a; color: #16a34a; font-weight: 800; font-size: 20px; padding: 2mm 5mm; border-radius: 6px; letter-spacing: 1px; opacity: 0.85; }
+    .note { font-size: 12px; color: #445; border-top: 1px solid #e3e6ee; padding-top: 4mm; }
+    .note p { margin-bottom: 1.5mm; }
+    .warn { max-width: 210mm; margin: 0 auto 0.8rem; background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; border-radius: 8px; padding: 0.7rem 1rem; }
+    .state { max-width: 210mm; margin: 4rem auto; text-align: center; color: #556; }
+    @media print {
+      body { background: #fff; }
+      .bar, .warn { display: none; }
+      .page { box-shadow: none; margin: 0; width: auto; min-height: auto; padding: 0; }
+      @page { size: A4; margin: 15mm; }
+    }
+    @media (max-width: 820px) {
+      .page { width: auto; min-height: auto; margin: 0 0.5rem 1rem; padding: 8mm 6mm; }
+      .parties, .meta { grid-template-columns: 1fr 1fr; }
+      .paid { top: 10mm; right: 8mm; font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <a class="back" id="back" href="/">← Zpět</a>
+    <button type="button" class="print" onclick="window.print()">Stáhnout PDF / vytisknout</button>
+  </div>
+  <div id="out"><p class="state">Načítám fakturu…</p></div>
+
+<script>
+  (function () {
+    const q = new URLSearchParams(location.search);
+    const id = q.get('id') || '', num = q.get('n') || '';
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const money = v => Number(v).toLocaleString('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Kč';
+    const day = s => { const [y, m, d] = s.split('-'); return `${+d}. ${+m}. ${y}`; };
+    const fail = t => { document.getElementById('out').innerHTML = `<p class="state">${t}</p>`; };
+    let load;
+    if (num) {
+      // ze správy: podle čísla faktury s heslem správy
+      let key = ''; try { key = localStorage.getItem('sulc3d-admin') || ''; } catch {}
+      document.getElementById('back').href = '/sprava';
+      load = fetch('/api/admin/faktura', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ number: num }) });
+    } else if (/^[a-z2-9]{10}$/.test(id)) {
+      document.getElementById('back').href = '/zakazka?id=' + id;
+      load = fetch('/api/faktura?id=' + id);
+    } else return fail('Odkaz na fakturu není úplný.');
+
+    load.then(r => r.json()).then(d => {
+      if (!d.ok) return fail(d.error === 'auth' ? 'Pro zobrazení se nejdřív přihlaste ve <a href="/sprava">správě</a>.' : 'Fakturu jsme nenašli.');
+      const f = d.invoice, s = f.seller, b = f.buyer;
+      document.title = `Faktura ${f.number} | sulc3d.cz`;
+      const warn = !s.address ? '<div class="warn">Na faktuře chybí adresa dodavatele (místo podnikání). Doplňte ji ve wrangler.jsonc (SELLER_ADDRESS) a ve správě dejte „Aktualizovat fakturu“.</div>' : '';
+      document.getElementById('out').innerHTML = warn + `
+      <div class="page">
+        <div class="top">
+          <div class="logo">SULC3D</div>
+          <div class="doc"><h1>Faktura č. ${esc(f.number)}</h1><p>daňový doklad</p></div>
+        </div>
+        ${f.paid ? '<div class="paid">UHRAZENO</div>' : ''}
+        <div class="parties">
+          <div class="party">
+            <h2>Dodavatel</h2>
+            <div class="name">${esc(s.name)}</div>
+            <div>${esc(s.address).replace(/,\s*/g, '<br>')}</div>
+            <div>IČO: ${esc(s.ico)}</div>
+            <div class="small">${esc(s.email)}${s.phone ? ' · ' + esc(s.phone) : ''} · ${esc(s.web)}</div>
+          </div>
+          <div class="party">
+            <h2>Odběratel</h2>
+            <div class="name">${esc(b.name)}</div>
+            ${b.lines.map(l => `<div>${esc(l)}</div>`).join('')}
+            ${b.ico ? `<div>IČO: ${esc(b.ico)}</div>` : ''}
+            ${b.dic ? `<div>DIČ: ${esc(b.dic)}</div>` : ''}
+            ${b.email ? `<div class="small">${esc(b.email)}</div>` : ''}
+          </div>
+        </div>
+        <div class="meta">
+          <div><span>Datum vystavení</span><strong>${day(f.issued)}</strong></div>
+          <div><span>Datum plnění</span><strong>${day(f.taxDate)}</strong></div>
+          <div><span>Způsob úhrady</span><strong>převodem</strong></div>
+          <div><span>Variabilní symbol</span><strong>${esc(f.vs)}</strong></div>
+          <div><span>Číslo účtu</span><strong>${esc(s.account)}</strong></div>
+          <div style="grid-column: span 2"><span>IBAN</span><strong>${esc(s.iban.replace(/(.{4})/g, '$1 ').trim())}</strong></div>
+          <div><span>Uhrazeno dne</span><strong>${day(f.paidAt)}</strong></div>
+        </div>
+        <table>
+          <thead><tr><th>Položka</th><th class="num">Množství</th><th class="num">Cena za kus</th><th class="num">Celkem</th></tr></thead>
+          <tbody>${f.items.map(i => `<tr><td>${esc(i.text)}</td><td class="num">${i.qty} ks</td><td class="num">${money(i.unit)}</td><td class="num">${money(i.total)}</td></tr>`).join('')}</tbody>
+        </table>
+        <div class="total"><div><span>${f.paid ? 'Celkem' : 'Celkem k úhradě'}</span><strong>${money(f.total)}</strong></div></div>
+        <div class="note">
+          <p>${esc(s.note)}</p>
+          ${f.paid ? `<p>Faktura byla uhrazena převodem dne ${day(f.paidAt)} – neplaťte znovu.</p>` : ''}
+          <p>Zakázka č. ${esc(f.orderNo || f.orderId)} · sulc3d.cz – 3D tisk na zakázku</p>
+        </div>
+      </div>`;
+    }).catch(() => fail('Fakturu se teď nepodařilo načíst.'));
+  })();
+</script>
+</body>
+</html>

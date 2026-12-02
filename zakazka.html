@@ -47,6 +47,7 @@
     .ship-opts .opt:has(input:checked) { border-color: #6b8ff2; background: rgba(79,123,239,0.1); }
     .ship-opts input { accent-color: var(--blue); width: 18px; height: 18px; }
     .ship [hidden] { display: none !important; }
+    .bco { border-left: 3px solid rgba(79,123,239,0.4); padding-left: 0.9rem; margin-bottom: 0.6rem; }
     .ship small a { color: #8fa9f5; }
     .pay { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; }
     .qr { width: 180px; height: 180px; background: #fff; border-radius: 10px; padding: 6px; flex: none; }
@@ -107,7 +108,7 @@
       const when = {};
       d.history.forEach(h => { when[h.status] = h.at; });
       const idx = STEPS.findIndex(s => s[0] === d.status);
-      let html = `<div class="meta"><span>Zakázka <strong>${esc(d.id)}</strong></span><span>Přijata <strong>${date(d.created)}</strong></span>${d.deadline ? `<span>Termín <strong>${esc(d.deadline)}</strong></span>` : ''}</div>`;
+      let html = `<div class="meta"><span>Zakázka č. <strong>${esc(d.no || d.id)}</strong></span><span>Přijata <strong>${date(d.created)}</strong></span>${d.deadline ? `<span>Termín <strong>${esc(d.deadline)}</strong></span>` : ''}</div>`;
       if (d.name) html += `<p style="margin-bottom:1.2rem;">Dobrý den, ${esc(d.name)}, tady vidíte, jak je na tom vaše zakázka.</p>`;
       if (d.status === 'zruseno') {
         html += '<div class="box cancel"><strong>Zakázka byla zrušena.</strong> Pokud to je omyl, ozvěte se nám prosím.</div>';
@@ -118,6 +119,7 @@
         }).join('') + '</ol>';
       }
       if (d.price) html += `<div class="box">Cena: <strong>${esc(/^[\d\s.,]+$/.test(d.price.trim()) ? d.price.trim() + ' Kč' : d.price)}</strong>${d.paid ? ' · <span style="color:#34d399;font-weight:700">Zaplaceno ✓</span>' : ''}</div>`;
+      if (d.invoice) html += `<div class="box">🧾 Faktura č. <strong>${esc(d.invoice.number)}</strong> – <a href="/faktura?id=${esc(d.id)}" style="color:#8fa9f5;font-weight:700">otevřít a stáhnout PDF</a></div>`;
       if (d.payment) {
         const p = d.payment, amount = Number(p.amount).toLocaleString('cs-CZ', { minimumFractionDigits: Number.isInteger(Number(p.amount)) ? 0 : 2, maximumFractionDigits: 2 });
         html += `<div class="box pay">
@@ -150,7 +152,7 @@
         const v = k => esc(s[k] || (k === 'name' ? d.name : ''));
         html += `<form class="ship" id="ship" novalidate>
           <h2>Kam zakázku poslat?</h2>
-          ${d.shipping ? `<p class="saved">✓ Uloženo: ${SHIP[s.method]} – ${shipSummary(s)}. Do odeslání to můžete změnit.</p>` : '<p class="muted">Vyberte, jak chcete zakázku převzít. Cenu dopravy připočteme k ceně zakázky.</p>'}
+          ${d.shipping ? `<p class="saved">✓ Uloženo: ${SHIP[s.method]} – ${shipSummary(s)}${d.billing ? `; faktura na ${esc(d.billing.name)}, IČO ${esc(d.billing.ico)}` : ''}. Do odeslání to můžete změnit.</p>` : '<p class="muted">Vyberte, jak chcete zakázku převzít. Cenu dopravy připočteme k ceně zakázky.</p>'}
           <div class="ship-opts" role="radiogroup">
             ${Object.entries(SHIP).map(([k, l]) => `<label class="opt"><input type="radio" name="method" value="${k}" ${s.method === k ? 'checked' : ''}> ${l}</label>`).join('')}
           </div>
@@ -167,6 +169,19 @@
           </div>
           <div class="field ship-f" data-for="zasilkovna adresa"><label for="sPhone">Telefon (pro SMS o doručení)</label><input type="tel" id="sPhone" maxlength="30" value="${v('phone')}" autocomplete="tel" placeholder="+420 123 456 789" /></div>
           <div class="field ship-f" data-for="zasilkovna adresa osobne"><label for="sNote">Poznámka k převzetí <small>(nepovinné)</small></label><input type="text" id="sNote" maxlength="300" value="${v('note')}" /></div>
+          <label class="check ship-f" data-for="zasilkovna adresa osobne" style="margin:0.4rem 0 0.8rem"><input type="checkbox" id="bCo" ${d.billing ? 'checked' : ''} /> Nakupuji na firmu – chci fakturu s IČO <small class="muted">(nepovinné)</small></label>
+          <div class="bco" id="bBox" hidden>
+            <div class="field"><label for="bName">Název firmy</label><input type="text" id="bName" maxlength="120" value="${esc((d.billing || {}).name || '')}" autocomplete="organization" /></div>
+            <div class="row">
+              <div class="field"><label for="bIco">IČO</label><input type="text" id="bIco" maxlength="12" inputmode="numeric" value="${esc((d.billing || {}).ico || '')}" /></div>
+              <div class="field"><label for="bDic">DIČ <small>(nepovinné)</small></label><input type="text" id="bDic" maxlength="14" value="${esc((d.billing || {}).dic || '')}" placeholder="CZ12345678" /></div>
+            </div>
+            <div class="field"><label for="bStreet">Sídlo – ulice a číslo</label><input type="text" id="bStreet" maxlength="120" value="${esc((d.billing || {}).street || '')}" /></div>
+            <div class="row">
+              <div class="field"><label for="bCity">Město</label><input type="text" id="bCity" maxlength="80" value="${esc((d.billing || {}).city || '')}" /></div>
+              <div class="field"><label for="bZip">PSČ</label><input type="text" id="bZip" maxlength="10" inputmode="numeric" value="${esc((d.billing || {}).zip || '')}" /></div>
+            </div>
+          </div>
           <ul class="messages" id="sMsg" aria-live="polite"></ul>
           <button type="submit" class="btn-primary ship-f" data-for="zasilkovna adresa osobne">Uložit doručení</button>
         </form>`;
@@ -210,7 +225,8 @@
           ship.querySelectorAll('.ship-f').forEach(el => { el.hidden = !m || !el.dataset.for.split(' ').includes(m); });
           document.getElementById('sMap').href = document.getElementById('sCountry').value === 'SK' ? 'https://www.packeta.sk/pobocky' : 'https://www.zasilkovna.cz/pobocky';
         };
-        ship.addEventListener('change', sync); sync();
+        const syncCo = () => { document.getElementById('bBox').hidden = !document.getElementById('bCo').checked || !method(); };
+        ship.addEventListener('change', () => { sync(); syncCo(); }); sync(); syncCo();
         ship.addEventListener('submit', e => {
           e.preventDefault();
           const g = i => document.getElementById(i).value.trim();
@@ -219,6 +235,10 @@
           const phoneOk = /^\+?[\d\s]{9,16}$/.test(body.phone);
           const err = body.method === 'zasilkovna' ? (!body.point ? 'Napište výdejní místo.' : !phoneOk ? 'Zadejte telefon (aspoň 9 číslic).' : '')
             : body.method === 'adresa' ? (!body.name || !body.street || !body.city ? 'Vyplňte jméno, ulici a město.' : !/^\d{3}\s?\d{2}$/.test(body.zip) ? 'PSČ má 5 číslic.' : !phoneOk ? 'Zadejte telefon (aspoň 9 číslic).' : '') : '';
+          if (document.getElementById('bCo').checked) {
+            body.company = { name: g('bName'), ico: g('bIco'), dic: g('bDic'), street: g('bStreet'), city: g('bCity'), zip: g('bZip'), country: body.country };
+            if (!body.company.name || !/^\d{6,8}$/.test(body.company.ico.replace(/\s/g, ''))) { msg.innerHTML = '<li class="error">Vyplňte název firmy a IČO (6–8 číslic), nebo odškrtněte „Nakupuji na firmu“.</li>'; return; }
+          } else body.company = null;
           if (err) { msg.innerHTML = '<li class="error">' + err + '</li>'; return; }
           ship.querySelector('button[type=submit]').disabled = true;
           fetch('/api/doruceni', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
