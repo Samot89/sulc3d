@@ -207,7 +207,7 @@
               <div class="field"><label>Stav</label><select data-k="status">${Object.entries(S).map(([k, l]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
               <div class="field"><label>Cena (uvidí zákazník; jedna částka = QR platba na jeho stránce)</label><input type="text" data-k="price" value="${esc(o.price)}" placeholder="např. 350 Kč" /></div>
               <label class="check" style="margin-bottom:0.8rem"><input type="checkbox" data-paid ${o.paid ? 'checked' : ''} /> Zaplaceno <span class="muted">(VS ${o.no || o.created.slice(2, 16).replace(/\D/g, '').slice(0, 10)})</span></label>
-              <div class="field"><label>Text položky na faktuře <small>(nepovinné)</small></label><input type="text" data-k="invoiceText" value="${esc(o.invoiceText)}" placeholder="3D tisk na zakázku – zakázka č. ${esc(o.no || o.id)}" /></div>
+              <div class="field"><label>Text položky na faktuře <small>(nepovinné)</small></label><input type="text" data-k="invoiceText" value="${esc(o.invoiceText)}" placeholder="${esc(o.invoiceAuto || '3D tisk na zakázku')}" /></div>
               ${o.invoice ? `<div class="inv">🧾 Faktura č. <strong>${esc(o.invoice.number)}</strong> (${esc(o.invoice.issued)})
                 <a class="btn-s" href="/faktura?n=${esc(o.invoice.number)}" target="_blank" rel="noopener">Otevřít / PDF</a>
                 <button type="button" class="btn-s" data-reinv="${o.id}" title="Načte znovu odběratele a text položky; číslo a datum zůstanou">Aktualizovat fakturu</button></div>` : (o.paid ? '<div class="inv muted">Faktura nevznikla – cena musí být jedna částka (např. 350 Kč).</div>' : '<p class="muted" style="font-size:0.82rem;margin:-0.3rem 0 0.8rem">Faktura vznikne sama po zaškrtnutí „Zaplaceno“.</p>')}
@@ -242,7 +242,7 @@
         const msg = box.querySelector('[data-msg]'); msg.textContent = 'Ukládám…';
         api('zakazka', body).then(d => {
           if (!d.ok) { msg.textContent = 'Uložení selhalo (' + (d.error || d.status) + ').'; return; }
-          const i = data.orders.findIndex(o => o.id === d.order.id); data.orders[i] = d.order;
+          const i = data.orders.findIndex(o => o.id === d.order.id); d.order.invoiceAuto = data.orders[i].invoiceAuto; data.orders[i] = d.order;
           location.hash = d.order.id; render();
           $('o-' + d.order.id).querySelector('[data-msg]').textContent = d.invoiceError === 'price' ? 'Uloženo, ale fakturu nejde vystavit – v ceně musí být jedna částka.' : (d.order.invoice ? 'Uloženo ✓ · faktura č. ' + d.order.invoice.number : 'Uloženo ✓');
           if (d.order.invoice) loadInvoices();

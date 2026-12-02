@@ -32,24 +32,25 @@
     th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #667; border-bottom: 2px solid #1b2030; padding: 2mm 1mm; }
     td { padding: 3mm 1mm; border-bottom: 1px solid #e3e6ee; vertical-align: top; }
     .num { text-align: right; white-space: nowrap; }
-    .total { display: flex; justify-content: flex-end; margin-bottom: 8mm; }
-    .total div { min-width: 70mm; background: #1b2030; color: #fff; border-radius: 8px; padding: 4mm 6mm; display: flex; justify-content: space-between; gap: 8mm; font-size: 16px; }
+    .total { display: flex; justify-content: flex-end; align-items: center; gap: 10mm; margin-bottom: 8mm; }
+    .total .sum { min-width: 70mm; background: #1b2030; color: #fff; border-radius: 8px; padding: 4mm 6mm; display: flex; justify-content: space-between; gap: 8mm; font-size: 16px; }
     .total strong { font-size: 19px; }
-    .paid { position: absolute; top: 62mm; right: 18mm; transform: rotate(-12deg); border: 3px solid #16a34a; color: #16a34a; font-weight: 800; font-size: 20px; padding: 2mm 5mm; border-radius: 6px; letter-spacing: 1px; opacity: 0.85; }
+    .paid { transform: rotate(-8deg); border: 3px solid #16a34a; color: #16a34a; font-weight: 800; font-size: 20px; padding: 2mm 5mm; border-radius: 6px; letter-spacing: 1px; opacity: 0.85; }
     .note { font-size: 12px; color: #445; border-top: 1px solid #e3e6ee; padding-top: 4mm; }
     .note p { margin-bottom: 1.5mm; }
     .warn { max-width: 210mm; margin: 0 auto 0.8rem; background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; border-radius: 8px; padding: 0.7rem 1rem; }
     .state { max-width: 210mm; margin: 4rem auto; text-align: center; color: #556; }
     @media print {
-      body { background: #fff; }
+      body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .total .sum, .meta, .logo, .paid, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .bar, .warn { display: none; }
       .page { box-shadow: none; margin: 0; width: auto; min-height: auto; padding: 0; }
       @page { size: A4; margin: 15mm; }
     }
-    @media (max-width: 820px) {
+    @media screen and (max-width: 820px) {
       .page { width: auto; min-height: auto; margin: 0 0.5rem 1rem; padding: 8mm 6mm; }
       .parties, .meta { grid-template-columns: 1fr 1fr; }
-      .paid { top: 10mm; right: 8mm; font-size: 15px; }
+      .paid { font-size: 15px; }
     }
   </style>
 </head>
@@ -90,7 +91,6 @@
           <div class="logo">SULC3D</div>
           <div class="doc"><h1>Faktura č. ${esc(f.number)}</h1><p>daňový doklad</p></div>
         </div>
-        ${f.paid ? '<div class="paid">UHRAZENO</div>' : ''}
         <div class="parties">
           <div class="party">
             <h2>Dodavatel</h2>
@@ -121,7 +121,7 @@
           <thead><tr><th>Položka</th><th class="num">Množství</th><th class="num">Cena za kus</th><th class="num">Celkem</th></tr></thead>
           <tbody>${f.items.map(i => `<tr><td>${esc(i.text)}</td><td class="num">${i.qty} ks</td><td class="num">${money(i.unit)}</td><td class="num">${money(i.total)}</td></tr>`).join('')}</tbody>
         </table>
-        <div class="total"><div><span>${f.paid ? 'Celkem' : 'Celkem k úhradě'}</span><strong>${money(f.total)}</strong></div></div>
+        <div class="total">${f.paid ? '<div class="paid">UHRAZENO</div>' : ''}<div class="sum"><span>${f.paid ? 'Celkem' : 'Celkem k úhradě'}</span><strong>${money(f.total)}</strong></div></div>
         <div class="note">
           <p>${esc(s.note)}</p>
           ${f.paid ? `<p>Faktura byla uhrazena převodem dne ${day(f.paidAt)} – neplaťte znovu.</p>` : ''}

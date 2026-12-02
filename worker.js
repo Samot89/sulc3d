@@ -192,6 +192,25 @@ async function submitShipping(request, env) {
   return json({ ok: true, shipping: sh });
 }
 
+// Výchozí text položky: „3D tisk na zakázku – redukce, kroužek (zakázka č. 2601)“ podle názvů souborů z konfigurátorů
+const PRODUCTS = [
+  [/^popisky-rozvadec/, 'popisky do rozvaděče'], [/^krabicka/, 'krabička'], [/^redukce/, 'redukce'], [/^cedulka/, 'cedulka'],
+  [/^klicenka/, 'klíčenka'], [/^organizer/, 'organizér'], [/^krouzek/, 'kroužek'], [/^zaslepka-jekl/, 'záslepka do jeklu'],
+  [/^krytka-jekl/, 'krytka na jekl'], [/^zaslepka/, 'záslepka'], [/^krytka/, 'krytka'], [/^vykrajovatko/, 'vykrajovátko'],
+  [/^gridfinity/, 'Gridfinity krabička']
+];
+function invoiceAuto(o) {
+  const names = [];
+  for (const f of o.items || []) {
+    const base = String(f).toLowerCase();
+    const hit = PRODUCTS.find(([re]) => re.test(base));
+    const n = hit ? hit[1] : /\.(jpe?g|png|webp|heic|heif|pdf)$/.test(base) ? 'díl podle náčrtu' : 'díl podle 3D modelu';
+    if (!names.includes(n)) names.push(n);
+  }
+  const what = names.length ? ' – ' + names.join(', ') : '';
+  return `3D tisk na zakázku${what} (zakázka č. ${o.no || o.id})`.slice(0, 200);
+}
+
 // ── Faktury (neplátce DPH) ──
 // Číslo RRnn (2601, 2602…), řada po rocích (počítadlo v KV „counter:faktura:RRRR“). Faktura je snímek údajů v klíči
 // f:<číslo> BEZ expirace – daňový doklad se musí uchovávat, i když zakázka po 12 měsících zmizí.
@@ -221,7 +240,7 @@ async function issueInvoice(env, o, keepNumber) {
   const inv = {
     number, orderId: o.id, orderNo: o.no || '', issued: day, taxDate: day, paidAt: day, vs: orderVs(o),
     seller: seller(env), buyer: buyerOf(o),
-    items: [{ text: o.invoiceText || `3D tisk na zakázku – zakázka č. ${o.no || o.id}`, qty: 1, unit: amount, total: amount }],
+    items: [{ text: o.invoiceText || invoiceAuto(o), qty: 1, unit: amount, total: amount }],
     total: amount, currency: 'CZK', paid: true, created: new Date().toISOString()
   };
   await env.ZAKAZKY.put('f:' + number, JSON.stringify(inv), { metadata: { orderId: o.id, total: amount, issued: day, buyer: inv.buyer.name } });
@@ -309,6 +328,7 @@ async function adminList(env) {
     cursor = page.list_complete ? null : page.cursor;
   } while (cursor);
   orders.sort((a, b) => b.created.localeCompare(a.created));
+  orders.forEach(o => { o.invoiceAuto = invoiceAuto(o); }); // náhled výchozího textu položky pro správu
   return json({ ok: true, orders, reviews, statuses: STATUSES });
 }
 
