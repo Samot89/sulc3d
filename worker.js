@@ -102,7 +102,7 @@ async function publicOrder(url, env) {
     ok: true, id: o.id, created: o.created, name: firstName(o.name), status: o.status,
     statusLabel: STATUSES[o.status], history: o.history, items: o.items, deadline: o.deadline || '', price: o.price || '', note: o.publicNote || '',
     paid: !!o.paid, payment: payment(o, env),
-    shipping: o.shipping || null, canShip: SHIP_OK.includes(o.status),
+    shipping: o.shipping || null, canShip: canPay(o),
     canReview: REVIEW_OK.includes(o.status) && !review, review: review ? { stars: review.stars, approved: review.approved } : null
   });
 }
@@ -126,7 +126,7 @@ function parseAmount(price) {
 }
 function payment(o, env) {
   const iban = czIban(env.BANK_ACCOUNT);
-  if (!iban || o.paid || !['naceneno', 'vyroba', 'hotovo'].includes(o.status)) return null;
+  if (!iban || o.paid || !canPay(o)) return null;
   const amount = parseAmount(o.price);
   if (!amount) return null;
   const vs = orderVs(o), msg = 'SULC3D ZAKAZKA ' + o.id.toUpperCase();
@@ -138,6 +138,8 @@ function payment(o, env) {
 
 // ── Doručení: zákazník vyplní na stránce zakázky, kam zakázku poslat ──
 const SHIP_OK = ['naceneno', 'vyroba', 'hotovo'];
+// platit a vyplnit doručení jde od nacenění – nebo jakmile má zakázka cenu, i když zůstala ve stavu Přijato
+const canPay = o => SHIP_OK.includes(o.status) || (o.status === 'prijato' && !!str(o.price));
 const SHIP_METHODS = { zasilkovna: 'Zásilkovna – výdejní místo', adresa: 'Doručení na adresu', osobne: 'Osobní odběr' };
 const COUNTRIES = { CZ: 'Česko', SK: 'Slovensko' };
 async function submitShipping(request, env) {
@@ -145,7 +147,7 @@ async function submitShipping(request, env) {
   const d = await request.json().catch(() => ({}));
   const o = await loadOrder(env, d.id);
   if (!o) return json({ ok: false, error: 'not_found' }, 404);
-  if (!SHIP_OK.includes(o.status)) return json({ ok: false, error: 'closed' }, 409);
+  if (!canPay(o)) return json({ ok: false, error: 'closed' }, 409);
   const method = SHIP_METHODS[d.method] ? d.method : null;
   const t = (k, n = 120) => str(d[k]).slice(0, n);
   const sh = { method, country: COUNTRIES[d.country] ? d.country : 'CZ', name: t('name', 80), phone: t('phone', 30), note: t('note', 300), at: new Date().toISOString() };
@@ -229,6 +231,11 @@ async function adminUpdate(request, env) {
     o.history.push({ status: d.status, at: new Date().toISOString() });
   }
   if (typeof d.price === 'string') o.price = d.price.slice(0, 60);
+  // vyplněná cena u přijaté zakázky = naceněno
+  if (o.status === 'prijato' && str(o.price)) {
+    o.status = 'naceneno';
+    o.history.push({ status: 'naceneno', at: new Date().toISOString() });
+  }
   if (typeof d.note === 'string') o.note = d.note.slice(0, 2000);           // jen pro tebe
   if (typeof d.publicNote === 'string') o.publicNote = d.publicNote.slice(0, 400); // uvidí zákazník
   if (typeof d.paid === 'boolean') o.paid = d.paid;
