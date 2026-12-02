@@ -359,6 +359,7 @@ async function adminUpdate(request, env) {
     o.status = d.status;
     o.history.push({ status: d.status, at: new Date().toISOString() });
   }
+  if (!o.no) o.no = await nextNumber(env, 'zakazka'); // starší zakázka bez čísla ho dostane při první úpravě (VS = číslo)
   if (typeof d.price === 'string') o.price = d.price.slice(0, 60);
   // vyplněná cena u přijaté zakázky = naceněno
   if (o.status === 'prijato' && str(o.price)) {
