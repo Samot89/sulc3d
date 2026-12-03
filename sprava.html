@@ -204,6 +204,11 @@
             </div>
             <div>
               <h4>Upravit</h4>
+              <div class="row">
+                <div class="field"><label>Jméno zákazníka</label><input type="text" data-k="name" value="${esc(o.name)}" maxlength="80" /></div>
+                <div class="field"><label>Telefon</label><input type="tel" data-k="phone" value="${esc(o.phone)}" maxlength="30" /></div>
+              </div>
+              <div class="field"><label>E-mail zákazníka <small>(je i na faktuře)</small></label><input type="email" data-k="email" value="${esc(o.email)}" maxlength="120" /></div>
               <div class="field"><label>Stav</label><select data-k="status">${Object.entries(S).map(([k, l]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
               <div class="field"><label>Cena (uvidí zákazník; jedna částka = QR platba na jeho stránce)</label><input type="text" data-k="price" value="${esc(o.price)}" placeholder="např. 350 Kč" /></div>
               <label class="check" style="margin-bottom:0.8rem"><input type="checkbox" data-paid ${o.paid ? 'checked' : ''} /> Zaplaceno <span class="muted">(VS ${o.no || o.created.slice(2, 16).replace(/\D/g, '').slice(0, 10)})</span></label>

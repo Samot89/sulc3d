@@ -366,6 +366,10 @@ async function adminUpdate(request, env) {
     o.status = 'naceneno';
     o.history.push({ status: 'naceneno', at: new Date().toISOString() });
   }
+  // kontakt zákazníka (oprava překlepu, doplnění u pozvánky)
+  if (typeof d.name === 'string' && str(d.name)) o.name = str(d.name).slice(0, 80);
+  if (typeof d.email === 'string') { const e = str(d.email); if (!e || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) o.email = e.slice(0, 120); }
+  if (typeof d.phone === 'string') o.phone = str(d.phone).slice(0, 30);
   if (typeof d.note === 'string') o.note = d.note.slice(0, 2000);           // jen pro tebe
   if (typeof d.publicNote === 'string') o.publicNote = d.publicNote.slice(0, 400); // uvidí zákazník
   if (typeof d.invoiceText === 'string') o.invoiceText = d.invoiceText.slice(0, 200);
