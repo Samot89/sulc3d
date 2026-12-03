@@ -627,6 +627,20 @@
     .review-card p { color: var(--text); line-height: 1.6; }
     .review-card footer { color: var(--muted); font-size: 0.85rem; margin-top: auto; }
 
+    /* ── MOJE MODELY ───────────────────────────── */
+    .models { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.2rem; }
+    .model-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; transition: border-color 0.3s, transform 0.3s; }
+    .model-card:hover { border-color: rgba(79,123,239,0.4); transform: translateY(-3px); }
+    .model-card img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; display: block; background: #fff; }
+    .mc-body { padding: 1rem 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
+    .mc-body h3 { font-size: 1rem; line-height: 1.35; }
+    .mc-body p { font-size: 0.87rem; color: var(--muted); line-height: 1.5; flex: 1; }
+    .mc-acts { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 0.3rem; }
+    .mc-acts .btn-primary { padding: 0.55rem 1rem; font-size: 0.85rem; }
+    .mc-file { font-size: 0.82rem; color: #8fa9f5; }
+    #modely .section-sub a { color: #8fa9f5; }
+    @media (prefers-reduced-motion: reduce) { .model-card:hover { transform: none; } }
+
     /* ── BENEFITS ──────────────────────────────── */
     .benefits-grid {
       display: grid;
@@ -1324,7 +1338,7 @@
 <section id="ukazky">
   <div class="section-tag">Ukázky</div>
   <h2 class="section-title">Co jsme vytiskli</h2>
-  <p class="section-sub">Pár zakázek z poslední doby: cedulky a popisky, formy na svíčky, modely i náhradní díly, které se už nedají koupit. Kliknutím fotku zvětšíte.</p>
+  <p class="section-sub">Pár zakázek z poslední doby: cedulky a popisky, formy na svíčky, modely i náhradní díly, které se už nedají koupit. Kliknutím fotku zvětšíte. Hotové náhradní díly k vytištění najdete v sekci <a href="#modely" style="color:#8fa9f5">Moje modely</a>.</p>
   <ul class="gallery">
     <li><button type="button" class="g-item" data-full="/galerie/cedulka-forbody.webp" data-w="960" data-h="720">
       <img src="/galerie/cedulka-forbody-nahled.webp" width="720" height="540" alt="Firemní cedulka s vystouplým 3D písmem a logem" loading="lazy" decoding="async" />
@@ -1378,6 +1392,202 @@
   <h2 class="section-title">Co říkají zákazníci</h2>
   <p class="section-sub" id="revSummary"></p>
   <div class="reviews" id="reviews"></div>
+</section>
+
+<!-- ── MOJE MODELY (katalog z Cults3D, @ulctom) ─────────── -->
+<section id="modely">
+  <div class="section-tag">Moje modely</div>
+  <h2 class="section-title">Náhradní díly a vychytávky</h2>
+  <p class="section-sub">Modely, které jsem navrhl a sdílím na <a href="https://cults3d.com/@ulctom" target="_blank" rel="noopener">Cults3D</a> (přes 270 stažení). Nemáte tiskárnu? Vytisknu vám je – klikněte na „Poptat vytištěné“ a doplňte barvu a počet kusů.</p>
+  <div class="models">
+    <article class="model-card">
+      <img src="/modely/gear-wheel-for-al-ko-comfort-36-ve-1100w.webp" width="480" height="480" alt="Ozubené kolo pro sekačku AL-KO Comfort 36 VE" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Ozubené kolo pro sekačku AL-KO Comfort 36 VE</h3>
+        <p>Náhradní ozubené kolo pohonu pro elektrickou sekačku AL-KO Comfort 36 VE 1100 W.</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Ozubené kolo pro sekačku AL-KO Comfort 36 VE" data-url="https://cults3d.com/en/3d-model/tool/gear-wheel-for-al-ko-comfort-36-ve-1100w">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/tool/gear-wheel-for-al-ko-comfort-36-ve-1100w" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/mercedes-benz-vito-gear-open-door.webp" width="480" height="480" alt="Ozubené kolo otevírání dveří Mercedes-Benz Vito" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Ozubené kolo otevírání dveří Mercedes-Benz Vito</h3>
+        <p>Náhradní ozubené kolo mechanismu otevírání dveří u dodávky Mercedes-Benz Vito.</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Ozubené kolo otevírání dveří Mercedes-Benz Vito" data-url="https://cults3d.com/en/3d-model/tool/mercedes-benz-vito-gear-open-door">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/tool/mercedes-benz-vito-gear-open-door" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/tesoro-battery-door-for-tejon-cortes-and-deleon.webp" width="480" height="480" alt="Dvířka baterií pro detektory Tesoro" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Dvířka baterií pro detektory Tesoro</h3>
+        <p>Náhradní kryt bateriového prostoru pro detektory kovů Tesoro Tejon, Cortes a DeLeon (verze 2.0).</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Dvířka baterií pro detektory Tesoro" data-url="https://cults3d.com/en/3d-model/tool/tesoro-battery-door-for-tejon-cortes-and-deleon">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/tool/tesoro-battery-door-for-tejon-cortes-and-deleon" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/gorenje-svc216fr-clips.webp" width="480" height="480" alt="Klipy pro vysavač Gorenje SVC216FR" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Klipy pro vysavač Gorenje SVC216FR</h3>
+        <p>Náhradní klipy pro tyčový vysavač Gorenje SVC216FR.</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Klipy pro vysavač Gorenje SVC216FR" data-url="https://cults3d.com/en/3d-model/tool/gorenje-svc216fr-clips">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/tool/gorenje-svc216fr-clips" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/bestway-farme-pool-outlet.webp" width="480" height="480" alt="Výpust pro bazén Bestway" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Výpust pro bazén Bestway</h3>
+        <p>Náhradní výpust pro rámový bazén Bestway.</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Výpust pro bazén Bestway" data-url="https://cults3d.com/en/3d-model/tool/bestway-farme-pool-outlet">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/tool/bestway-farme-pool-outlet" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/ikea-knife-handle.webp" width="480" height="480" alt="Rukojeť nože Ikea" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Rukojeť nože Ikea</h3>
+        <p>Náhradní rukojeť pro kuchyňský nůž z Ikea. Náš nejstahovanější model.</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Rukojeť nože Ikea" data-url="https://cults3d.com/en/3d-model/tool/ikea-knife-handle">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/tool/ikea-knife-handle" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/audi-wheel-centers.webp" width="480" height="480" alt="Krytky středu kol Audi" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Krytky středu kol Audi</h3>
+        <p>Náhradní krytky středu kola, které jsme navrhli podle originálu.</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Krytky středu kol Audi" data-url="https://cults3d.com/en/3d-model/tool/audi-wheel-centers">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/tool/audi-wheel-centers" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/children-s-drill-parkside.webp" width="480" height="480" alt="Díl dětské vrtačky Parkside" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Díl dětské vrtačky Parkside</h3>
+        <p>Náhradní díl pro dětskou hračku – vrtačku Parkside.</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Díl dětské vrtačky Parkside" data-url="https://cults3d.com/en/3d-model/tool/children-s-drill-parkside">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/tool/children-s-drill-parkside" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/balancer-pipe-holder.webp" width="480" height="480" alt="Držák hadice pro balancér" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Držák hadice pro balancér</h3>
+        <p>Držák hadice nebo trubky na balancér (zavěšení nářadí).</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Držák hadice pro balancér" data-url="https://cults3d.com/en/3d-model/tool/balancer-pipe-holder">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/tool/balancer-pipe-holder" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/case-xiaomi-lywsd03mmc-bojler-drazice.webp" width="480" height="480" alt="Pouzdro pro teploměr Xiaomi na bojler" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Pouzdro pro teploměr Xiaomi na bojler</h3>
+        <p>Pouzdro pro teploměr Xiaomi LYWSD03MMC s čidlem SHT40 k měření teploty bojleru Dražice.</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Pouzdro pro teploměr Xiaomi na bojler" data-url="https://cults3d.com/en/3d-model/tool/case-xiaomi-lywsd03mmc-bojler-drazice">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/tool/case-xiaomi-lywsd03mmc-bojler-drazice" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/lidl-mailbox-door-senzor-smart.webp" width="480" height="480" alt="Držák čidla na poštovní schránku" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Držák čidla na poštovní schránku</h3>
+        <p>Držák chytrého dveřního čidla z Lidlu na dvířka poštovní schránky – upozorní, když přijde pošta.</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Držák čidla na poštovní schránku" data-url="https://cults3d.com/en/3d-model/gadget/lidl-mailbox-door-senzor-smart">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/gadget/lidl-mailbox-door-senzor-smart" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/ikea-quick-switch-doorbell.webp" width="480" height="480" alt="Zvonek z vypínače Ikea" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Zvonek z vypínače Ikea</h3>
+        <p>Kryt, který z chytrého vypínače Ikea udělá tlačítko domovního zvonku.</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Zvonek z vypínače Ikea" data-url="https://cults3d.com/en/3d-model/tool/ikea-quick-switch-doorbell">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/tool/ikea-quick-switch-doorbell" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/apple-watch-holder-bmw-e46-320d-holder-charger.webp" width="480" height="480" alt="Držák nabíječky Apple Watch do BMW E46" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Držák nabíječky Apple Watch do BMW E46</h3>
+        <p>Držák s nabíječkou Apple Watch do interiéru BMW řady 3 (E46).</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Držák nabíječky Apple Watch do BMW E46" data-url="https://cults3d.com/en/3d-model/tool/apple-watch-holder-bmw-e46-320d-holder-charger">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/tool/apple-watch-holder-bmw-e46-320d-holder-charger" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/wireless-charger.webp" width="480" height="480" alt="Stojánek s bezdrátovou nabíječkou" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Stojánek s bezdrátovou nabíječkou</h3>
+        <p>Stojánek pro bezdrátové nabíjení telefonu.</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Stojánek s bezdrátovou nabíječkou" data-url="https://cults3d.com/en/3d-model/gadget/wireless-charger">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/gadget/wireless-charger" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/beehive-entrance.webp" width="480" height="480" alt="Česno do úlu" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Česno do úlu</h3>
+        <p>Česno (vletový otvor) pro včelí úl.</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Česno do úlu" data-url="https://cults3d.com/en/3d-model/tool/beehive-entrance">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/tool/beehive-entrance" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/holder-for-aircraft-medals.webp" width="480" height="480" alt="Stojánek se štítkem pro modely letadel" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Stojánek se štítkem pro modely letadel</h3>
+        <p>Stojánek s popiskem pro plastikové modely letadel v měřítku 1 : 72.</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Stojánek se štítkem pro modely letadel" data-url="https://cults3d.com/en/3d-model/tool/holder-for-aircraft-medals">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/tool/holder-for-aircraft-medals" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+    <article class="model-card">
+      <img src="/modely/vintage-double-socket.webp" width="480" height="480" alt="Rámeček dvojzásuvky ve vintage stylu" loading="lazy" decoding="async" />
+      <div class="mc-body">
+        <h3>Rámeček dvojzásuvky ve vintage stylu</h3>
+        <p>Kulatý rámeček zásuvky v retro stylu.</p>
+        <div class="mc-acts">
+          <button type="button" class="btn-primary mc-order" data-model="Rámeček dvojzásuvky ve vintage stylu" data-url="https://cults3d.com/en/3d-model/architecture/vintage-double-socket">Poptat vytištěné</button>
+          <a class="mc-file" href="https://cults3d.com/en/3d-model/architecture/vintage-double-socket" target="_blank" rel="noopener">Soubor na Cults3D ↗</a>
+        </div>
+      </div>
+    </article>
+  </div>
 </section>
 
 <!-- ── 3D MODELOVÁNÍ ──────────────────────────────── -->
@@ -1706,6 +1916,7 @@
       <a href="/#konfiguratory">Konfigurátory</a>
       <a href="#materialy">Materiály</a>
       <a href="#ukazky">Ukázky práce</a>
+      <a href="#modely">Moje modely</a>
       <a href="#cenik">Ceník</a>
     </div>
     <div class="footer-col">
@@ -2168,6 +2379,17 @@
       </article>`).join('');
     document.getElementById('recenze').hidden = false;
   }).catch(() => {});
+</script>
+<script>
+  // Katalog modelů: tlačítko připíše model do popisu poptávky a skočí na formulář
+  document.querySelectorAll('.mc-order').forEach(b => b.addEventListener('click', () => {
+    const msg = document.getElementById('message'), sl = document.getElementById('sluzba');
+    const line = `Vytištění modelu „${b.dataset.model}“ (${b.dataset.url}) – barva: , počet kusů: `;
+    if (!msg.value.includes(b.dataset.url)) msg.value = (msg.value.trim() ? msg.value.trim() + '\n' : '') + line;
+    if (sl) sl.value = '3D tisk na zakázku';
+    document.getElementById('naceneni').scrollIntoView({ behavior: 'smooth' });
+    setTimeout(() => { msg.focus(); msg.setSelectionRange(msg.value.length, msg.value.length); }, 600);
+  }));
 </script>
 <script>
   // Logo: na hlavní stránce jen plynule nahoru a adresa bez # (místo znovunačtení)
