@@ -64,7 +64,7 @@
 <script>
   (function () {
     const q = new URLSearchParams(location.search);
-    const id = q.get('id') || '', num = q.get('n') || '';
+    const id = q.get('id') || '', num = q.get('n') || '', cnum = (q.get('d') || '').replace(/D/g, '');
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const money = v => Number(v).toLocaleString('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Kč';
     const day = s => { const [y, m, d] = s.split('-'); return `${+d}. ${+m}. ${y}`; };
@@ -77,19 +77,19 @@
       load = fetch('/api/admin/faktura', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ number: num }) });
     } else if (/^[a-z2-9]{10}$/.test(id)) {
       document.getElementById('back').href = '/zakazka?id=' + id;
-      load = fetch('/api/faktura?id=' + id);
+      load = fetch('/api/faktura?id=' + id + (cnum ? '&d=' + cnum : ''));
     } else return fail('Odkaz na fakturu není úplný.');
 
     load.then(r => r.json()).then(d => {
       if (!d.ok) return fail(d.error === 'auth' ? 'Pro zobrazení se nejdřív přihlaste ve <a href="/sprava">správě</a>.' : 'Fakturu jsme nenašli.');
-      const f = d.invoice, s = f.seller, b = f.buyer;
-      document.title = `Faktura ${f.number} | sulc3d.cz`;
+      const f = d.invoice, s = f.seller, b = f.buyer, cn = f.type === 'dobropis';
+      document.title = `${cn ? 'Dobropis' : 'Faktura'} ${f.number} | sulc3d.cz`;
       const warn = !s.address ? '<div class="warn">Na faktuře chybí adresa dodavatele (místo podnikání). Doplňte ji ve wrangler.jsonc (SELLER_ADDRESS) a ve správě dejte „Aktualizovat fakturu“.</div>' : '';
       document.getElementById('out').innerHTML = warn + `
       <div class="page">
         <div class="top">
           <div class="logo">SULC3D</div>
-          <div class="doc"><h1>Faktura č. ${esc(f.number)}</h1><p>daňový doklad</p></div>
+          <div class="doc">${cn ? `<h1>Dobropis č. ${esc(f.number)}</h1><p>opravný daňový doklad k faktuře č. ${esc(f.ref)} ze dne ${day(f.refIssued)}</p>` : `<h1>Faktura č. ${esc(f.number)}</h1><p>daňový doklad</p>`}</div>
         </div>
         <div class="parties">
           <div class="party">
@@ -115,15 +115,17 @@
           <div><span>Variabilní symbol</span><strong>${esc(f.vs)}</strong></div>
           <div><span>Číslo účtu</span><strong>${esc(s.account)}</strong></div>
           <div style="grid-column: span 2"><span>IBAN</span><strong>${esc(s.iban.replace(/(.{4})/g, '$1 ').trim())}</strong></div>
-          <div><span>Uhrazeno dne</span><strong>${day(f.paidAt)}</strong></div>
+          ${cn ? `<div><span>Opravovaná faktura</span><strong>${esc(f.ref)}</strong></div>` : `<div><span>Uhrazeno dne</span><strong>${day(f.paidAt)}</strong></div>`}
         </div>
         <table>
           <thead><tr><th>Položka</th><th class="num">Množství</th><th class="num">Cena za kus</th><th class="num">Celkem</th></tr></thead>
           <tbody>${f.items.map(i => `<tr><td>${esc(i.text)}</td><td class="num">${i.qty} ks</td><td class="num">${money(i.unit)}</td><td class="num">${money(i.total)}</td></tr>`).join('')}</tbody>
         </table>
-        <div class="total">${f.paid ? '<div class="paid">UHRAZENO</div>' : ''}<div class="sum"><span>${f.paid ? 'Celkem' : 'Celkem k úhradě'}</span><strong>${money(f.total)}</strong></div></div>
+        <div class="total">${f.paid ? '<div class="paid">UHRAZENO</div>' : ''}<div class="sum"><span>${cn ? 'K vrácení' : f.paid ? 'Celkem' : 'Celkem k úhradě'}</span><strong>${money(f.total)}</strong></div></div>
         <div class="note">
           <p>${esc(s.note)}</p>
+          ${cn ? `<p>Opravný doklad k faktuře č. ${esc(f.ref)}${f.reason ? ' – důvod: ' + esc(f.reason) : ''}. Částka ${money(-f.total)} bude vrácena převodem.</p>` : ''}
+          ${(f.credits || []).length ? `<p>K faktuře byl vystaven dobropis: ${f.credits.map(c => `č. ${esc(c.number)} (−${money(c.total)}, ${day(c.issued)})`).join(', ')}.</p>` : ''}
           ${f.paid ? `<p>Faktura byla uhrazena převodem dne ${day(f.paidAt)} – neplaťte znovu.</p>` : ''}
           <p>Zakázka č. ${esc(f.orderNo || f.orderId)} · sulc3d.cz – 3D tisk na zakázku</p>
         </div>

@@ -172,7 +172,12 @@
         : num((box.querySelector('[data-k=price]').value.match(/[\d\s.,]+/) || [''])[0]);
       const t = box.querySelector('[data-total]'); if (t) t.value = money(base + num(box.querySelector('[data-k=shipPrice]').value));
     });
-    const MAILS = { prijato: 'potvrzení', naceneno: 'naceněno', vyroba: 've výrobě', hotovo: 'hotovo', predano: 'předáno', faktura: 'faktura' };
+    const MAILS = { prijato: 'potvrzení', naceneno: 'naceněno', vyroba: 've výrobě', hotovo: 'hotovo', predano: 'předáno', faktura: 'faktura', zasilka: 'číslo zásilky', dobropis: 'dobropis' };
+    const CARRIERS = { zasilkovna: 'Zásilkovna', posta: 'Česká pošta', ppl: 'PPL', dpd: 'DPD', gls: 'GLS', jiny: 'Jiný' };
+    // dobropisy a stornované faktury u zakázky
+    const creditInfo = o => (o.credits || []).length || (o.cancelledInvoices || []).length ? `<div class="inv muted" style="font-size:0.85rem">` +
+      (o.cancelledInvoices || []).map(n => `Stornovaná faktura č. ${esc(n)} <a href="/faktura?n=${esc(n)}" target="_blank" rel="noopener" style="color:#8fa9f5">PDF</a>`).concat(
+      (o.credits || []).map(c => `Dobropis č. <strong>${esc(c.number)}</strong> k faktuře ${esc(c.ref)}: −${money(c.total)} <a href="/faktura?n=${esc(c.number)}" target="_blank" rel="noopener" style="color:#8fa9f5">PDF</a>`)).join('<br>') + '</div>' : '';
 
     // Doručení vyplněné zákazníkem (na stránce zakázky)
     const shipText = s => {
@@ -249,11 +254,15 @@
                 <div class="field"><label>Doprava (Kč)</label><input type="text" inputmode="decimal" data-k="shipPrice" value="${o.shipPrice || ''}" placeholder="0" /></div>
                 <div class="field"><label>Celkem k úhradě</label><input type="text" readonly data-total value="${esc(totalText(o))}" /></div>
               </div>
+              <div class="row">
+                <div class="field"><label>Číslo zásilky <small>(zadáním se zakázka přepne na Předáno)</small></label><input type="text" data-k="trackingNumber" value="${esc(o.tracking ? o.tracking.number : '')}" placeholder="např. Z 123 4567 890" maxlength="40" /></div>
+                <div class="field"><label>Dopravce</label><select data-k="trackingCarrier">${Object.entries(CARRIERS).map(([k, l]) => `<option value="${k}"${k === (o.tracking ? o.tracking.carrier : ((o.shipping || {}).method === 'zasilkovna' ? 'zasilkovna' : 'posta')) ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+              </div>
               <label class="check" style="margin-bottom:0.8rem"><input type="checkbox" data-paid ${o.paid ? 'checked' : ''} /> Zaplaceno <span class="muted">(VS ${o.no || o.created.slice(2, 16).replace(/\D/g, '').slice(0, 10)})</span></label>
               <div class="field"><label>Text položky na faktuře <small>(nepovinné)</small></label><input type="text" data-k="invoiceText" value="${esc(o.invoiceText)}" placeholder="${esc(o.invoiceAuto || '3D tisk na zakázku')}" /></div>
-              ${o.invoice ? `<div class="inv">🧾 Faktura č. <strong>${esc(o.invoice.number)}</strong> (${esc(o.invoice.issued)})
+              ${(o.invoice ? `<div class="inv">🧾 Faktura č. <strong>${esc(o.invoice.number)}</strong> (${esc(o.invoice.issued)})
                 <a class="btn-s" href="/faktura?n=${esc(o.invoice.number)}" target="_blank" rel="noopener">Otevřít / PDF</a>
-                <button type="button" class="btn-s" data-reinv="${o.id}" title="Načte znovu odběratele a text položky; číslo a datum zůstanou">Aktualizovat fakturu</button></div>` : (o.paid ? '<div class="inv muted">Faktura nevznikla – cena musí být jedna částka (např. 350 Kč).</div>' : '<p class="muted" style="font-size:0.82rem;margin:-0.3rem 0 0.8rem">Faktura vznikne sama po zaškrtnutí „Zaplaceno“.</p>')}
+                <button type="button" class="btn-s" data-reinv="${o.id}" title="Načte znovu odběratele a text položky; číslo a datum zůstanou">Aktualizovat fakturu</button></div>` : '') + creditInfo(o) + (o.invoice ? '' :(o.paid ? '<div class="inv muted">Faktura nevznikla – cena musí být jedna částka (např. 350 Kč).</div>' : '<p class="muted" style="font-size:0.82rem;margin:-0.3rem 0 0.8rem">Faktura vznikne sama po zaškrtnutí „Zaplaceno“.</p>'))}
               <div class="field"><label>Zpráva pro zákazníka (uvidí ji na stránce zakázky)</label><textarea data-k="publicNote" rows="2">${esc(o.publicNote)}</textarea></div>
               <div class="field"><label>Moje poznámka (jen pro tebe)</label><textarea data-k="note" rows="3">${esc(o.note)}</textarea></div>
               <label class="check" style="margin-bottom:0.6rem"><input type="checkbox" data-notify checked /> Poslat zákazníkovi e-mail o změně stavu / faktuře ${o.email ? '' : '<span class="muted">(nemá e-mail)</span>'}</label>
@@ -311,7 +320,20 @@
         api('faktura', { id: t.dataset.reinv }).then(d => { t.textContent = d.ok ? 'Aktualizováno ✓' : 'Nepodařilo se (' + (d.error || d.status) + ')'; if (d.ok) loadInvoices(); });
       }
       if (t.dataset.delinv && confirm(`Smazat fakturu č. ${t.dataset.delinv}? Číslo se uvolní pro další fakturu a zakázka se vrátí na nezaplacenou.`)) {
-        api('faktura-smazat', { number: t.dataset.delinv }).then(d => { if (d.ok) load(); else alert(d.error === 'not_last' ? 'Smazat jde jen poslední fakturu v řadě.' : 'Nepodařilo se (' + (d.error || d.status) + ').'); });
+        api('faktura-smazat', { number: t.dataset.delinv }).then(d => { if (d.ok) load(); else alert(d.error === 'not_last' ? 'Smazat jde jen poslední doklad v řadě.' : d.error === 'has_credit' ? 'K faktuře je vystavený dobropis – smaž nejdřív ten.' : 'Nepodařilo se (' + (d.error || d.status) + ').'); });
+      }
+      if (t.dataset.credit) {
+        const num = t.dataset.credit, left = +t.dataset.left;
+        const amount = prompt(`Dobropis k faktuře č. ${num}\n\nKolik vracíš zákazníkovi? (celá faktura = ${left.toLocaleString('cs-CZ')} Kč)`, String(left).replace('.', ','));
+        if (amount === null) return;
+        const reason = prompt('Důvod (bude na dokladu), např. „vrácení zboží“, „sleva za vadu“, „chybně vystavená faktura“:', '');
+        if (reason === null) return;
+        const notify = confirm('Poslat zákazníkovi dobropis e-mailem?');
+        api('dobropis', { number: num, amount, reason, notify }).then(d => {
+          if (!d.ok) { alert(d.error === 'amount' ? `Částka musí být mezi 0 a ${Number(d.left).toLocaleString('cs-CZ')} Kč.` : 'Nepodařilo se (' + (d.error || d.status) + ').'); return; }
+          alert(`Dobropis č. ${d.number} vystaven.${d.sent ? ' E-mail zákazníkovi odeslán.' : ''}\n\nPeníze vrať zákazníkovi převodem.`);
+          load();
+        });
       }
       if (t.dataset.askcopy) {
         const ta = document.querySelector(`[data-ask="${t.dataset.askcopy}"]`);
@@ -337,7 +359,10 @@
       api('faktury').then(d => {
         if (!d.ok) return;
         $('invoices').innerHTML = d.invoices.length ? '<div class="rev"><table class="inv-table"><thead><tr><th>Číslo</th><th>Datum</th><th>Odběratel</th><th class="r">Částka</th><th></th></tr></thead><tbody>' +
-          d.invoices.map((f, i) => `<tr><td><strong>${esc(f.number)}</strong></td><td>${esc(f.issued || '')}</td><td>${esc(f.buyer || '')}</td><td class="r">${Number(f.total || 0).toLocaleString('cs-CZ')} Kč</td><td><a href="/faktura?n=${esc(f.number)}" target="_blank" rel="noopener" style="color:#8fa9f5">PDF</a> ${i === 0 ? `<button type="button" class="btn-s danger" data-delinv="${esc(f.number)}" title="Smazat jde jen poslední fakturu v řadě">Smazat</button>` : ''}</td></tr>`).join('') +
+          d.invoices.map((f, i) => {
+            const cn = f.type === 'dobropis', left = (f.total || 0) - (f.credited || 0);
+            return `<tr><td><strong>${esc(f.number)}</strong>${cn ? `<br><small class="muted">dobropis k ${esc(f.ref)}</small>` : f.credited ? `<br><small class="muted">${left <= 0 ? 'stornována' : 'část vrácena'}</small>` : ''}</td><td>${esc(f.issued || '')}</td><td>${esc(f.buyer || '')}</td><td class="r"${cn ? ' style="color:#f87171"' : ''}>${Number(f.total || 0).toLocaleString('cs-CZ')} Kč</td><td><a href="/faktura?n=${esc(f.number)}" target="_blank" rel="noopener" style="color:#8fa9f5">PDF</a> ${!cn && left > 0 ? `<button type="button" class="btn-s" data-credit="${esc(f.number)}" data-left="${left}" title="Opravný doklad – vrácení peněz celé nebo části faktury">Dobropis</button>` : ''} ${i === 0 ? `<button type="button" class="btn-s danger" data-delinv="${esc(f.number)}" title="Smazat jde jen poslední doklad v řadě">Smazat</button>` : ''}</td></tr>`;
+          }).join('') +
           '</tbody></table></div>' : '<p class="muted">Zatím žádné. Faktura vznikne po zaškrtnutí „Zaplaceno“ u zakázky s cenou.</p>';
       });
     }
@@ -354,10 +379,10 @@
           const list = d.invoices.filter(f => f.issued.startsWith(pre));
           const cz = n => Number(n).toFixed(2).replace('.', ',');
           const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-          const rows = [['Číslo faktury', 'Datum vystavení', 'Datum úhrady', 'Odběratel', 'IČO odběratele', 'DIČ odběratele', 'Položky', 'Celkem (Kč)', 'Způsob úhrady', 'VS', 'Zakázka']];
-          list.forEach(f => rows.push([f.number, f.issued, f.paidAt, f.buyer.name, f.buyer.ico || '', f.buyer.dic || '', f.items.map(i => `${i.text} (${i.qty} ks × ${cz(i.unit)})`).join('; '), cz(f.total), 'převodem', f.vs, f.orderNo || f.orderId]));
+          const rows = [['Číslo dokladu', 'Druh', 'K faktuře', 'Datum vystavení', 'Datum úhrady', 'Odběratel', 'IČO odběratele', 'DIČ odběratele', 'Položky', 'Celkem (Kč)', 'Způsob úhrady', 'VS', 'Zakázka']];
+          list.forEach(f => rows.push([f.number, f.type === 'dobropis' ? 'dobropis' : 'faktura', f.ref || '', f.issued, f.paidAt || '', f.buyer.name, f.buyer.ico || '', f.buyer.dic || '', f.items.map(i => `${i.text} (${i.qty} ks × ${cz(i.unit)})`).join('; '), cz(f.total), 'převodem', f.vs, f.orderNo || f.orderId]));
           const sum = list.reduce((s, f) => s + f.total, 0);
-          rows.push([], ['Celkem', '', '', '', '', '', `${list.length} faktur`, cz(sum)]);
+          rows.push([], ['Celkem', '', '', '', '', '', '', '', `${list.length} dokladů`, cz(sum)]);
           const csv = '\ufeff' + rows.map(r => r.map(q).join(';')).join('\r\n');
           const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
           const link = document.createElement('a'); link.href = url; link.download = `faktury-sulc3d-${pre}.csv`; document.body.append(link); link.click(); link.remove();

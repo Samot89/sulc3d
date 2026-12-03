@@ -128,7 +128,9 @@
           (d.shipPrice ? `<tr><td>${esc(d.shipLabel)}</td><td></td><td class="r">${m(d.shipPrice)}</td></tr>` : '');
         html += `<div class="box"><table class="lines">${rows}<tr class="sum"><td>Celkem</td><td></td><td class="r">${d.total != null ? m(d.total) : esc(d.price)}</td></tr></table>${d.paid ? '<div style="color:#34d399;font-weight:700;margin-top:0.4rem">Zaplaceno ✓</div>' : ''}</div>`;
       } else if (d.price) html += `<div class="box">Cena: <strong>${esc(/^[\d\s.,]+$/.test(d.price.trim()) ? d.price.trim() + ' Kč' : d.price)}</strong>${d.paid ? ' · <span style="color:#34d399;font-weight:700">Zaplaceno ✓</span>' : ''}</div>`;
+      if (d.tracking) html += `<div class="box">📦 Zásilka (${esc(d.tracking.carrier)}): <strong>${esc(d.tracking.number)}</strong>${d.tracking.url ? ` – <a href="${esc(d.tracking.url)}" target="_blank" rel="noopener" style="color:#8fa9f5;font-weight:700">sledovat zásilku</a>` : ''}</div>`;
       if (d.invoice) html += `<div class="box">🧾 Faktura č. <strong>${esc(d.invoice.number)}</strong> – <a href="/faktura?id=${esc(d.id)}" style="color:#8fa9f5;font-weight:700">otevřít a stáhnout PDF</a></div>`;
+      (d.credits || []).forEach(c => { html += `<div class="box">🧾 Dobropis č. <strong>${esc(c.number)}</strong> k faktuře č. ${esc(c.ref)} (−${Number(c.total).toLocaleString('cs-CZ')} Kč) – <a href="/faktura?id=${esc(d.id)}&d=${esc(c.number)}" style="color:#8fa9f5;font-weight:700">otevřít PDF</a></div>`; });
       if (d.payment) {
         const p = d.payment, amount = Number(p.amount).toLocaleString('cs-CZ', { minimumFractionDigits: Number.isInteger(Number(p.amount)) ? 0 : 2, maximumFractionDigits: 2 });
         html += `<div class="box pay">

@@ -49,6 +49,7 @@ export default {
         if (route === '/api/admin/faktura' && request.method === 'POST') return await adminInvoice(request, env);
         if (route === '/api/admin/faktury' && request.method === 'GET') return await adminInvoices(env, url.searchParams.get('full') === '1');
         if (route === '/api/admin/faktura-smazat' && request.method === 'POST') return await adminInvoiceDelete(request, env);
+        if (route === '/api/admin/dobropis' && request.method === 'POST') return await adminCredit(request, env);
       }
       return json({ ok: false, error: 'not_found' }, 404);
     } catch (err) {
@@ -115,7 +116,8 @@ async function publicOrder(url, env) {
     statusLabel: STATUSES[o.status], history: o.history, items: o.items, deadline: o.deadline || '', price: o.price || '', note: o.publicNote || '',
     paid: !!o.paid, payment: payment(o, env),
     lines: o.lines || null, shipPrice: o.shipPrice || 0, shipLabel: shipLabel(o), total: orderTotal(o), invoice: o.invoice ? { number: o.invoice.number } : null, billing: o.billing || null,
-    shipping: o.shipping || null, canShip: canPay(o),
+    shipping: o.shipping || null, canShip: canPay(o), tracking: trackingOf(o),
+    credits: (o.credits || []).map(c => ({ number: c.number, ref: c.ref, total: c.total })),
     canReview: REVIEW_OK.includes(o.status) && !review, review: review ? { stars: review.stars, approved: review.approved } : null
   });
 }
@@ -149,6 +151,22 @@ function orderTotal(o) {
   return base == null ? null : round2(base + (o.shipPrice || 0));
 }
 const shipLabel = o => ({ zasilkovna: 'Doprava – Zásilkovna', adresa: 'Doprava na adresu' }[(o.shipping || {}).method] || 'Doprava');
+
+// ── Číslo zásilky a odkaz na sledování u dopravce ──
+const CARRIERS = {
+  zasilkovna: ['Zásilkovna', n => `https://tracking.packeta.com/cs/?id=${n}`],
+  posta: ['Česká pošta', n => `https://www.postaonline.cz/trackandtrace/-/zasilka/cislo?parcelNumbers=${n}`],
+  ppl: ['PPL', n => `https://www.ppl.cz/vyhledat-zasilku?shipmentId=${n}`],
+  dpd: ['DPD', n => `https://tracking.dpd.de/status/cs_CZ/parcel/${n}`],
+  gls: ['GLS', n => `https://gls-group.com/CZ/cs/sledovani-zasilek?match=${n}`],
+  jiny: ['Dopravce', null]
+};
+function trackingOf(o) {
+  const t = o.tracking;
+  if (!t || !t.number) return null;
+  const c = CARRIERS[t.carrier] || CARRIERS.jiny;
+  return { number: t.number, carrier: c[0], url: c[1] ? c[1](encodeURIComponent(t.number)) : '' };
+}
 
 function payment(o, env) {
   const iban = czIban(env.BANK_ACCOUNT);
@@ -230,30 +248,33 @@ function invoiceAuto(o) {
 // Cloudflare Email Routing umí posílat jen na ověřené adresy, proto zákazníkům přes Resend (resend.com).
 // Bez tajné proměnné RESEND_API_KEY se nic neposílá. Odesílatel musí být na doméně ověřené v Resend.
 const MAIL_FROM = 'sulc3d.cz <zakazky@sulc3d.cz>';
-function customerMail(o, type, env) {
+function customerMail(o, type, env, x = {}) {
   const link = `${SITE}/zakazka?id=${o.id}`, no = o.no || o.id, hi = `Dobrý den${o.name ? ', ' + o.name.trim().split(/\s+/)[0] : ''},`;
-  const total = orderTotal(o);
+  const total = orderTotal(o), tr = trackingOf(o);
+  const trLine = tr ? `Číslo zásilky (${tr.carrier}): <strong>${tr.number}</strong>${tr.url ? ` – <a href="${tr.url}">sledovat zásilku</a>` : ''}` : '';
   const T = {
+    zasilka: [`Zakázka č. ${no} je odeslaná – číslo zásilky`, ['vaše zakázka je na cestě.', trLine].filter(Boolean), tr && tr.url ? 'Sledovat zásilku' : 'Stav zakázky', tr && tr.url],
+    dobropis: [`Opravný doklad (dobropis) č. ${x.number} k faktuře č. ${x.ref}`, [`k faktuře č. ${x.ref} jsem vystavil opravný doklad (dobropis) na <strong>${x.total != null ? czk(x.total) : ''}</strong>.`, x.reason ? 'Důvod: ' + x.reason : '', 'Doklad si můžete stáhnout jako PDF:'].filter(Boolean), 'Otevřít dobropis', `${SITE}/faktura?id=${o.id}&d=${x.number}`],
     prijato: [`Poptávka č. ${no} přijata – sulc3d.cz`, ['děkuji za poptávku. Do 24 hodin se ozvu s cenou.', 'Stav zakázky můžete sledovat na této stránce:'], 'Stav zakázky'],
     naceneno: [`Zakázka č. ${no} je naceněná${total ? ' – ' + czk(total) : ''}`, [`vaše zakázka je naceněná${total ? ' na <strong>' + czk(total) + '</strong>' : ''}.`, 'Na stránce zakázky najdete QR kód k platbě a vyberete, kam ji poslat (Zásilkovna, adresa nebo osobní odběr).'], 'Zaplatit a vybrat doručení'],
     vyroba: [`Zakázka č. ${no} se tiskne`, ['vaše zakázka je ve výrobě – právě se tiskne.'], 'Stav zakázky'],
     hotovo: [`Zakázka č. ${no} je hotová`, ['vaše zakázka je hotová a připravená k odeslání nebo předání.'], 'Stav zakázky'],
-    predano: [`Zakázka č. ${no} je na cestě / předána`, ['vaše zakázka je odeslaná nebo předaná. Děkuji, že jste si vybrali sulc3d.cz!', 'Budu moc rád za krátké hodnocení – na stránce zakázky to zabere minutku:'], 'Napsat hodnocení'],
+    predano: [`Zakázka č. ${no} je ${tr ? 'odeslaná' : 'na cestě / předána'}`, [`vaše zakázka je ${tr ? 'odeslaná' : 'odeslaná nebo předaná'}. Děkuji, že jste si vybrali sulc3d.cz!`, trLine, 'Až zásilku převezmete, budu moc rád za krátké hodnocení – na stránce zakázky to zabere minutku:'].filter(Boolean), 'Napsat hodnocení'],
     faktura: [`Faktura č. ${o.invoice && o.invoice.number} – zakázka č. ${no}`, ['děkuji za platbu. Fakturu si můžete stáhnout jako PDF:'], 'Otevřít fakturu']
   }[type];
   if (!T) return null;
-  const url = type === 'faktura' ? `${SITE}/faktura?id=${o.id}` : link;
+  const url = T[3] || (type === 'faktura' ? `${SITE}/faktura?id=${o.id}` : link);
   const html = `<!doctype html><meta charset="utf-8"><div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1b2030;max-width:560px">
 <p>${hi}</p>${T[1].map(p => `<p>${p}</p>`).join('')}
 <p><a href="${url}" style="display:inline-block;background:#4f7bef;color:#fff;text-decoration:none;padding:10px 20px;border-radius:24px;font-weight:bold">${T[2]}</a></p>
 <p style="color:#667;font-size:13px">Odkaz: <a href="${url}">${url}</a></p>
 <p>Tomáš Šulc<br>sulc3d.cz – 3D tisk na zakázku<br>733 524 062 · samot.sulc@seznam.cz</p></div>`;
-  const text = [hi, '', ...T[1].map(p => p.replace(/<[^>]+>/g, '')), '', url, '', 'Tomáš Šulc – sulc3d.cz, 733 524 062'].join('\n');
+  const text = [hi, '', ...T[1].map(p => p.replace(/<a href="([^"]+)">([^<]+)<\/a>/g, '$2: $1').replace(/<[^>]+>/g, '')), '', url, '', 'Tomáš Šulc – sulc3d.cz, 733 524 062'].join('\n');
   return { subject: T[0], html, text };
 }
-async function sendCustomer(env, o, type) {
+async function sendCustomer(env, o, type, x) {
   if (!env.RESEND_API_KEY || !o.email) return false;
-  const m = customerMail(o, type, env);
+  const m = customerMail(o, type, env, x);
   if (!m) return false;
   try {
     const r = await fetch('https://api.resend.com/emails', {
@@ -305,16 +326,69 @@ async function issueInvoice(env, o, keepNumber) {
     ],
     total: amount, currency: 'CZK', paid: true, created: new Date().toISOString()
   };
-  await env.ZAKAZKY.put('f:' + number, JSON.stringify(inv), { metadata: { orderId: o.id, total: amount, issued: day, buyer: inv.buyer.name } });
+  // aktualizace faktury nesmí zapomenout vystavené dobropisy
+  const old = keepNumber && await env.ZAKAZKY.get('f:' + number, 'json');
+  if (old && old.credits) inv.credits = old.credits;
+  await putInvoice(env, inv);
   o.invoice = { number, issued: day };
   return null;
 }
 // Faktura pro zákazníka: přes číslo zakázky (bez kontaktů navíc oproti faktuře samotné)
 async function publicInvoice(url, env) {
   const o = await loadOrder(env, url.searchParams.get('id'));
-  if (!o || !o.invoice) return json({ ok: false, error: 'not_found' }, 404);
-  const inv = await env.ZAKAZKY.get('f:' + o.invoice.number, 'json');
+  // ?d=číslo → dobropis k zakázce, jinak aktuální faktura
+  const d = url.searchParams.get('d');
+  const number = d ? ((o && o.credits || []).find(c => c.number === d) || {}).number : o && o.invoice && o.invoice.number;
+  if (!number) return json({ ok: false, error: 'not_found' }, 404);
+  const inv = await env.ZAKAZKY.get('f:' + number, 'json');
   return inv ? json({ ok: true, invoice: inv }) : json({ ok: false, error: 'not_found' }, 404);
+}
+// Uložení dokladu i se souhrnem do metadat (seznam ve správě se načítá jen z metadat)
+async function putInvoice(env, inv) {
+  const credited = round2((inv.credits || []).reduce((s, c) => s + c.total, 0));
+  await env.ZAKAZKY.put('f:' + inv.number, JSON.stringify(inv), {
+    metadata: { orderId: inv.orderId, total: inv.total, issued: inv.issued, buyer: inv.buyer.name, type: inv.type || 'faktura', ref: inv.ref || '', credited }
+  });
+}
+// Dobropis (opravný daňový doklad) k faktuře: celý nebo částečný. Číslo je ze stejné řady jako faktury.
+// Celý dobropis = zakázka se vrátí na nezaplacenou (peníze vráceny); po novém zaplacení vznikne nová faktura.
+async function adminCredit(request, env) {
+  const d = await request.json().catch(() => ({}));
+  const inv = await env.ZAKAZKY.get('f:' + String(d.number || '').replace(/\D/g, ''), 'json');
+  if (!inv) return json({ ok: false, error: 'not_found' }, 404);
+  if (inv.type === 'dobropis') return json({ ok: false, error: 'is_credit' }, 400);
+  const credited = round2((inv.credits || []).reduce((s, c) => s + c.total, 0));
+  const left = round2(inv.total - credited);
+  if (left <= 0) return json({ ok: false, error: 'done' }, 409);
+  const amount = d.amount == null || d.amount === '' ? left : round2(+String(d.amount).replace(/\s/g, '').replace(',', '.'));
+  if (!(amount > 0 && amount <= left)) return json({ ok: false, error: 'amount', left }, 400);
+  const reason = str(d.reason).slice(0, 200);
+  const whole = credited === 0 && amount === inv.total;   // storno celé faktury = všechny položky se záporným znaménkem
+  const day = new Date().toISOString().slice(0, 10);
+  const number = await nextNumber(env, 'faktura');
+  const cn = {
+    type: 'dobropis', number, ref: inv.number, refIssued: inv.issued, orderId: inv.orderId, orderNo: inv.orderNo, issued: day, taxDate: day,
+    vs: inv.vs, seller: seller(env), buyer: inv.buyer, reason,
+    items: whole ? inv.items.map(i => ({ ...i, unit: -i.unit, total: -i.total }))
+      : [{ text: `Oprava faktury č. ${inv.number}${reason ? ' – ' + reason : ''}`, qty: 1, unit: -amount, total: -amount }],
+    total: -amount, currency: 'CZK', paid: false, created: new Date().toISOString()
+  };
+  await putInvoice(env, cn);
+  inv.credits = [...(inv.credits || []), { number, total: amount, issued: day }];
+  await putInvoice(env, inv);
+  let sent = false;
+  const o = await loadOrder(env, inv.orderId);
+  if (o) {
+    (o.credits = o.credits || []).push({ number, ref: inv.number, total: amount, issued: day });
+    // vše vráceno → zakázka zpět na nezaplacenou, původní faktura zůstává v archivu
+    if (round2(credited + amount) === inv.total && o.invoice && o.invoice.number === inv.number) {
+      o.cancelledInvoices = [...(o.cancelledInvoices || []), inv.number];
+      delete o.invoice; o.paid = false; delete o.paidAt;
+    }
+    if (d.notify) sent = await sendCustomer(env, o, 'dobropis', { number, ref: inv.number, total: amount, reason });
+    await saveOrder(env, o);
+  }
+  return json({ ok: true, number, sent });
 }
 // Správa: znovu vystavit (aktualizovat údaje odběratele a text, číslo a datum zůstanou), nebo načíst podle čísla
 async function adminInvoice(request, env) {
@@ -341,9 +415,24 @@ async function adminInvoiceDelete(request, env) {
   const key = `counter:faktura:${year}`;
   const n = parseInt(await env.ZAKAZKY.get(key), 10) || 0;
   if (number !== String(year).slice(2) + String(n).padStart(2, '0')) return json({ ok: false, error: 'not_last' }, 409);
+  if (inv.credits && inv.credits.length) return json({ ok: false, error: 'has_credit' }, 409);
   await env.ZAKAZKY.delete('f:' + number);
   await env.ZAKAZKY.put(key, String(n - 1));
   const o = await loadOrder(env, inv.orderId);
+  if (inv.type === 'dobropis') {
+    // smazaný dobropis: odebrat ho z původní faktury a ze zakázky; stornovaná faktura znovu platí
+    const orig = await env.ZAKAZKY.get('f:' + inv.ref, 'json');
+    if (orig) { orig.credits = (orig.credits || []).filter(c => c.number !== number); await putInvoice(env, orig); }
+    if (o) {
+      o.credits = (o.credits || []).filter(c => c.number !== number);
+      if ((o.cancelledInvoices || []).includes(inv.ref) && !o.invoice && orig) {
+        o.cancelledInvoices = o.cancelledInvoices.filter(x => x !== inv.ref);
+        o.invoice = { number: inv.ref, issued: orig.issued }; o.paid = true; o.paidAt = orig.paidAt;
+      }
+      await saveOrder(env, o);
+    }
+    return json({ ok: true });
+  }
   if (o && o.invoice && o.invoice.number === number) { delete o.invoice; o.paid = false; await saveOrder(env, o); }
   return json({ ok: true });
 }
@@ -455,6 +544,21 @@ async function adminUpdate(request, env) {
   if (typeof d.note === 'string') o.note = d.note.slice(0, 2000);           // jen pro tebe
   if (typeof d.publicNote === 'string') o.publicNote = d.publicNote.slice(0, 400); // uvidí zákazník
   if (typeof d.invoiceText === 'string') o.invoiceText = d.invoiceText.slice(0, 200);
+  // číslo zásilky: první zadání u rozpracované zakázky ji rovnou posune na „Předáno“
+  let trackingNew = false;
+  if (typeof d.trackingNumber === 'string') {
+    const n = str(d.trackingNumber).replace(/\s/g, '').toUpperCase().slice(0, 40);
+    const carrier = CARRIERS[d.trackingCarrier] ? d.trackingCarrier : ((o.shipping || {}).method === 'zasilkovna' ? 'zasilkovna' : 'posta');
+    if (!n) delete o.tracking;
+    else if (!o.tracking || o.tracking.number !== n || o.tracking.carrier !== carrier) {
+      trackingNew = !o.tracking || o.tracking.number !== n;
+      o.tracking = { number: n, carrier, at: new Date().toISOString() };
+      if (trackingNew && ['naceneno', 'vyroba', 'hotovo'].includes(o.status)) {
+        o.status = 'predano';
+        o.history.push({ status: 'predano', at: new Date().toISOString() });
+      }
+    }
+  }
   if (typeof d.paid === 'boolean') {
     if (d.paid && !o.paid) o.paidAt = new Date().toISOString();
     o.paid = d.paid;
@@ -467,6 +571,8 @@ async function adminUpdate(request, env) {
   if (d.notify !== false) {
     if (o.status !== before.status && ['naceneno', 'vyroba', 'hotovo', 'predano'].includes(o.status) && await sendCustomer(env, o, o.status)) sent.push(o.status);
     if (o.invoice && !before.invoice && await sendCustomer(env, o, 'faktura')) sent.push('faktura');
+    // nové číslo zásilky u už předané zakázky (e-mail „předáno“ ho obsahuje sám)
+    if (trackingNew && !sent.includes('predano') && await sendCustomer(env, o, 'zasilka')) sent.push('zasilka');
   }
   await saveOrder(env, o);
   return json({ ok: true, order: o, invoiceError, sent, mailOn: !!env.RESEND_API_KEY });
