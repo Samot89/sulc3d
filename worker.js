@@ -47,7 +47,7 @@ export default {
         if (route === '/api/admin/smazat' && request.method === 'POST') return await adminDelete(request, env);
         if (route === '/api/admin/pozvanka' && request.method === 'POST') return await adminInvite(request, env);
         if (route === '/api/admin/faktura' && request.method === 'POST') return await adminInvoice(request, env);
-        if (route === '/api/admin/faktury' && request.method === 'GET') return await adminInvoices(env);
+        if (route === '/api/admin/faktury' && request.method === 'GET') return await adminInvoices(env, url.searchParams.get('full') === '1');
         if (route === '/api/admin/faktura-smazat' && request.method === 'POST') return await adminInvoiceDelete(request, env);
       }
       return json({ ok: false, error: 'not_found' }, 404);
@@ -113,7 +113,8 @@ async function publicOrder(url, env) {
   return json({
     ok: true, id: o.id, no: o.no || '', created: o.created, name: firstName(o.name), status: o.status,
     statusLabel: STATUSES[o.status], history: o.history, items: o.items, deadline: o.deadline || '', price: o.price || '', note: o.publicNote || '',
-    paid: !!o.paid, payment: payment(o, env), invoice: o.invoice ? { number: o.invoice.number } : null, billing: o.billing || null,
+    paid: !!o.paid, payment: payment(o, env),
+    lines: o.lines || null, shipPrice: o.shipPrice || 0, shipLabel: shipLabel(o), total: orderTotal(o), invoice: o.invoice ? { number: o.invoice.number } : null, billing: o.billing || null,
     shipping: o.shipping || null, canShip: canPay(o),
     canReview: REVIEW_OK.includes(o.status) && !review, review: review ? { stars: review.stars, approved: review.approved } : null
   });
@@ -136,10 +137,23 @@ function parseAmount(price) {
   const v = parseFloat(nums[0].replace(',', '.'));
   return v > 0 && v < 1000000 ? v : null;
 }
+// Celkem k úhradě: položky (nebo jedna cena) + doprava; null = cenu nejde určit (rozsah, text)
+const round2 = n => Math.round(n * 100) / 100;
+const czk = n => n.toLocaleString('cs-CZ', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }) + ' Kč';
+function orderBase(o) {
+  if (o.lines && o.lines.length) return round2(o.lines.reduce((s, l) => s + l.qty * l.unit, 0));
+  return parseAmount(o.price);
+}
+function orderTotal(o) {
+  const base = orderBase(o);
+  return base == null ? null : round2(base + (o.shipPrice || 0));
+}
+const shipLabel = o => ({ zasilkovna: 'Doprava – Zásilkovna', adresa: 'Doprava na adresu' }[(o.shipping || {}).method] || 'Doprava');
+
 function payment(o, env) {
   const iban = czIban(env.BANK_ACCOUNT);
   if (!iban || o.paid || !canPay(o)) return null;
-  const amount = parseAmount(o.price);
+  const amount = orderTotal(o);
   if (!amount) return null;
   const vs = orderVs(o), msg = 'SULC3D ZAKAZKA ' + (o.no || o.id.toUpperCase());
   return {
@@ -151,7 +165,7 @@ function payment(o, env) {
 // ── Doručení: zákazník vyplní na stránce zakázky, kam zakázku poslat ──
 const SHIP_OK = ['naceneno', 'vyroba', 'hotovo'];
 // platit a vyplnit doručení jde od nacenění – nebo jakmile má zakázka cenu, i když zůstala ve stavu Přijato
-const canPay = o => SHIP_OK.includes(o.status) || (o.status === 'prijato' && !!str(o.price));
+const canPay = o => SHIP_OK.includes(o.status) || (o.status === 'prijato' && (!!str(o.price) || !!(o.lines && o.lines.length)));
 const SHIP_METHODS = { zasilkovna: 'Zásilkovna – výdejní místo', adresa: 'Doručení na adresu', osobne: 'Osobní odběr' };
 const COUNTRIES = { CZ: 'Česko', SK: 'Slovensko' };
 async function submitShipping(request, env) {
@@ -212,6 +226,47 @@ function invoiceAuto(o) {
   return `3D tisk na zakázku${what} (zakázka č. ${o.no || o.id})`.slice(0, 200);
 }
 
+// ── E-maily zákazníkům (Resend) ──
+// Cloudflare Email Routing umí posílat jen na ověřené adresy, proto zákazníkům přes Resend (resend.com).
+// Bez tajné proměnné RESEND_API_KEY se nic neposílá. Odesílatel musí být na doméně ověřené v Resend.
+const MAIL_FROM = 'sulc3d.cz <zakazky@sulc3d.cz>';
+function customerMail(o, type, env) {
+  const link = `${SITE}/zakazka?id=${o.id}`, no = o.no || o.id, hi = `Dobrý den${o.name ? ', ' + o.name.trim().split(/\s+/)[0] : ''},`;
+  const total = orderTotal(o);
+  const T = {
+    prijato: [`Poptávka č. ${no} přijata – sulc3d.cz`, ['děkuji za poptávku. Do 24 hodin se ozvu s cenou.', 'Stav zakázky můžete sledovat na této stránce:'], 'Stav zakázky'],
+    naceneno: [`Zakázka č. ${no} je naceněná${total ? ' – ' + czk(total) : ''}`, [`vaše zakázka je naceněná${total ? ' na <strong>' + czk(total) + '</strong>' : ''}.`, 'Na stránce zakázky najdete QR kód k platbě a vyberete, kam ji poslat (Zásilkovna, adresa nebo osobní odběr).'], 'Zaplatit a vybrat doručení'],
+    vyroba: [`Zakázka č. ${no} se tiskne`, ['vaše zakázka je ve výrobě – právě se tiskne.'], 'Stav zakázky'],
+    hotovo: [`Zakázka č. ${no} je hotová`, ['vaše zakázka je hotová a připravená k odeslání nebo předání.'], 'Stav zakázky'],
+    predano: [`Zakázka č. ${no} je na cestě / předána`, ['vaše zakázka je odeslaná nebo předaná. Děkuji, že jste si vybrali sulc3d.cz!', 'Budu moc rád za krátké hodnocení – na stránce zakázky to zabere minutku:'], 'Napsat hodnocení'],
+    faktura: [`Faktura č. ${o.invoice && o.invoice.number} – zakázka č. ${no}`, ['děkuji za platbu. Fakturu si můžete stáhnout jako PDF:'], 'Otevřít fakturu']
+  }[type];
+  if (!T) return null;
+  const url = type === 'faktura' ? `${SITE}/faktura?id=${o.id}` : link;
+  const html = `<!doctype html><meta charset="utf-8"><div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1b2030;max-width:560px">
+<p>${hi}</p>${T[1].map(p => `<p>${p}</p>`).join('')}
+<p><a href="${url}" style="display:inline-block;background:#4f7bef;color:#fff;text-decoration:none;padding:10px 20px;border-radius:24px;font-weight:bold">${T[2]}</a></p>
+<p style="color:#667;font-size:13px">Odkaz: <a href="${url}">${url}</a></p>
+<p>Tomáš Šulc<br>sulc3d.cz – 3D tisk na zakázku<br>733 524 062 · samot.sulc@seznam.cz</p></div>`;
+  const text = [hi, '', ...T[1].map(p => p.replace(/<[^>]+>/g, '')), '', url, '', 'Tomáš Šulc – sulc3d.cz, 733 524 062'].join('\n');
+  return { subject: T[0], html, text };
+}
+async function sendCustomer(env, o, type) {
+  if (!env.RESEND_API_KEY || !o.email) return false;
+  const m = customerMail(o, type, env);
+  if (!m) return false;
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ from: MAIL_FROM, to: [o.email], reply_to: TO, subject: m.subject, html: m.html, text: m.text })
+    });
+    if (!r.ok) { console.error('resend', r.status, await r.text()); return false; }
+    (o.mails = o.mails || []).push({ type, at: new Date().toISOString() });
+    return true;
+  } catch (err) { console.error('resend selhal', err); return false; }
+}
+
 // ── Faktury (neplátce DPH) ──
 // Číslo RRnn (2601, 2602…), řada po rocích (počítadlo v KV „counter:faktura:RRRR“). Faktura je snímek údajů v klíči
 // f:<číslo> BEZ expirace – daňový doklad se musí uchovávat, i když zakázka po 12 měsících zmizí.
@@ -233,7 +288,7 @@ function buyerOf(o) {
   return { name: (s.method === 'adresa' && s.name) || o.name, ico: '', dic: '', lines, email: o.email || '' };
 }
 async function issueInvoice(env, o, keepNumber) {
-  const amount = parseAmount(o.price);
+  const amount = orderTotal(o);
   if (!amount) return 'price';                       // rozsah nebo text – nejde vystavit
   const paidAt = o.paidAt || new Date().toISOString();
   if (!o.no) o.no = await nextNumber(env, 'zakazka'); // starší zakázka bez čísla dostane číslo s první fakturou
@@ -242,7 +297,12 @@ async function issueInvoice(env, o, keepNumber) {
   const inv = {
     number, orderId: o.id, orderNo: o.no || '', issued: day, taxDate: day, paidAt: day, vs: orderVs(o),
     seller: seller(env), buyer: buyerOf(o),
-    items: [{ text: o.invoiceText || invoiceAuto(o), qty: 1, unit: amount, total: amount }],
+    items: [
+      ...(o.lines && o.lines.length
+        ? o.lines.map(l => ({ text: l.text, qty: l.qty, unit: l.unit, total: round2(l.qty * l.unit) }))
+        : [{ text: o.invoiceText || invoiceAuto(o), qty: 1, unit: round2(amount - (o.shipPrice || 0)), total: round2(amount - (o.shipPrice || 0)) }]),
+      ...(o.shipPrice ? [{ text: shipLabel(o), qty: 1, unit: o.shipPrice, total: o.shipPrice }] : [])
+    ],
     total: amount, currency: 'CZK', paid: true, created: new Date().toISOString()
   };
   await env.ZAKAZKY.put('f:' + number, JSON.stringify(inv), { metadata: { orderId: o.id, total: amount, issued: day, buyer: inv.buyer.name } });
@@ -288,7 +348,18 @@ async function adminInvoiceDelete(request, env) {
   return json({ ok: true });
 }
 
-async function adminInvoices(env) {
+async function adminInvoices(env, full) {
+  if (full) {
+    const all = [];
+    let c;
+    do {
+      const page = await env.ZAKAZKY.list({ prefix: 'f:', cursor: c });
+      for (const k of page.keys) { const v = await env.ZAKAZKY.get(k.name, 'json'); if (v) all.push(v); }
+      c = page.list_complete ? null : page.cursor;
+    } while (c);
+    all.sort((a, b) => a.number.localeCompare(b.number));
+    return json({ ok: true, invoices: all });
+  }
   const list = [];
   let cursor;
   do {
@@ -355,14 +426,25 @@ async function adminUpdate(request, env) {
   const d = await request.json().catch(() => ({}));
   const o = await loadOrder(env, d.id);
   if (!o) return json({ ok: false, error: 'not_found' }, 404);
+  const before = { status: o.status, invoice: !!o.invoice };
   if (d.status && STATUSES[d.status] && d.status !== o.status) {
     o.status = d.status;
     o.history.push({ status: d.status, at: new Date().toISOString() });
   }
   if (!o.no) o.no = await nextNumber(env, 'zakazka'); // starší zakázka bez čísla ho dostane při první úpravě (VS = číslo)
   if (typeof d.price === 'string') o.price = d.price.slice(0, 60);
+  // položky (text, počet, cena za kus); prázdný seznam = zpět na jednu cenu
+  if (Array.isArray(d.lines)) {
+    const lines = d.lines.map(l => ({ text: str(l.text).slice(0, 160), qty: Math.max(1, Math.round(+l.qty) || 1), unit: round2(Math.max(0, +String(l.unit).replace(',', '.') || 0)) }))
+      .filter(l => l.text).slice(0, 30);
+    if (lines.length) { o.lines = lines; o.price = czk(orderBase(o)); } else delete o.lines;
+  }
+  if (d.shipPrice !== undefined) {
+    const v = round2(Math.max(0, +String(d.shipPrice).replace(',', '.') || 0));
+    if (v) o.shipPrice = v; else delete o.shipPrice;
+  }
   // vyplněná cena u přijaté zakázky = naceněno
-  if (o.status === 'prijato' && str(o.price)) {
+  if (o.status === 'prijato' && (str(o.price) || (o.lines && o.lines.length))) {
     o.status = 'naceneno';
     o.history.push({ status: 'naceneno', at: new Date().toISOString() });
   }
@@ -380,8 +462,14 @@ async function adminUpdate(request, env) {
   // po zaplacení vystavit fakturu (jednou; číslo zůstává i při odškrtnutí)
   let invoiceError = null;
   if (o.paid && !o.invoice) invoiceError = await issueInvoice(env, o);
+  // e-mail zákazníkovi (pokud ve správě nebylo odškrtnuto „Poslat e-mail“)
+  const sent = [];
+  if (d.notify !== false) {
+    if (o.status !== before.status && ['naceneno', 'vyroba', 'hotovo', 'predano'].includes(o.status) && await sendCustomer(env, o, o.status)) sent.push(o.status);
+    if (o.invoice && !before.invoice && await sendCustomer(env, o, 'faktura')) sent.push('faktura');
+  }
   await saveOrder(env, o);
-  return json({ ok: true, order: o, invoiceError });
+  return json({ ok: true, order: o, invoiceError, sent, mailOn: !!env.RESEND_API_KEY });
 }
 
 // Schválení / zamítnutí recenze; schválené se skládají do jednoho klíče pro rychlé čtení na webu
@@ -464,6 +552,11 @@ async function handleInquiry(request, env) {
     }
   }
 
+  // potvrzení zákazníkovi (jen s Resend a uloženou zakázkou)
+  if (id) {
+    const o = await loadOrder(env, id);
+    if (o && await sendCustomer(env, o, 'prijato')) await saveOrder(env, o);
+  }
   const subject = `${/^Expres/.test(str(form.get('termin'))) ? '⚡ EXPRES – ' : ''}Nová poptávka${orderNo ? ' č. ' + orderNo : ''} – 3D tisk – ${name}`;
   const raw = await buildMime({ subject, replyTo: email, rows, files });
   await env.MAIL.send(new EmailMessage(FROM, TO, raw));

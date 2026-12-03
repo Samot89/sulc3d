@@ -52,6 +52,11 @@
     .ask textarea:focus, .bar input:focus { border-color: var(--blue); }
     .bar input { width: auto; font-size: 0.9rem; }
     .inv { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.3); border-radius: 10px; padding: 0.6rem 0.8rem; margin-bottom: 0.9rem; font-size: 0.9rem; }
+    .lines-ed { display: grid; gap: 0.4rem; margin-bottom: 0.8rem; }
+    .line-row { display: grid; grid-template-columns: 1fr 4.2rem 6rem auto; gap: 0.4rem; }
+    .line-row input { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.6rem; color: var(--text); font: inherit; font-size: 0.85rem; min-width: 0; }
+    .lines-ed > .btn-s { justify-self: start; }
+    input[readonly] { opacity: 0.8; }
     .inv-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     .inv-table th, .inv-table td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--border); }
     .inv-table .r { text-align: right; }
@@ -108,6 +113,12 @@
     </div>
     <div id="list"></div>
     <h2 class="sec">Faktury</h2>
+    <div class="bar">
+      <select id="exYear"></select>
+      <select id="exMonth"><option value="">celý rok</option>${''}</select>
+      <button type="button" class="btn-s ok" id="exBtn">Stáhnout CSV pro účetní</button>
+      <span class="muted" id="exSum" style="font-size:0.85rem"></span>
+    </div>
     <div id="invoices"><p class="muted">Načítám…</p></div>
     <h2 class="sec">Recenze ke schválení</h2>
     <div id="pending"></div>
@@ -144,6 +155,24 @@
         render(); loadInvoices();
       }).catch(() => showLogin('Správa teď nejde načíst. Zkuste to znovu.'));
     }
+
+    // Položky zakázky: text, počet kusů, cena za kus
+    const lineRow = (l = {}) => `<div class="line-row"><input type="text" data-l="text" value="${esc(l.text || '')}" placeholder="např. Redukce 60/45" /><input type="number" min="1" data-l="qty" value="${l.qty || 1}" title="ks" /><input type="text" inputmode="decimal" data-l="unit" value="${l.unit != null ? l.unit : ''}" placeholder="Kč/ks" /><button type="button" class="btn-s danger" data-delline title="Odebrat">✕</button></div>`;
+    const num = v => { const n = parseFloat(String(v || '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
+    const money = n => n.toLocaleString('cs-CZ', { maximumFractionDigits: 2 }) + ' Kč';
+    function totalText(o) {
+      const base = (o.lines && o.lines.length) ? o.lines.reduce((s, l) => s + l.qty * l.unit, 0) : (/\d/.test(o.price || '') ? num((o.price.match(/[\d\s.,]+/) || [''])[0]) : null);
+      return base == null ? '' : money(base + (o.shipPrice || 0));
+    }
+    // živý přepočet celkové ceny při psaní
+    document.addEventListener('input', e => {
+      const box = e.target.closest('.o'); if (!box) return;
+      const rows = [...box.querySelectorAll('.line-row')];
+      const base = rows.length ? rows.reduce((s, r) => s + Math.max(1, num(r.querySelector('[data-l=qty]').value)) * num(r.querySelector('[data-l=unit]').value), 0)
+        : num((box.querySelector('[data-k=price]').value.match(/[\d\s.,]+/) || [''])[0]);
+      const t = box.querySelector('[data-total]'); if (t) t.value = money(base + num(box.querySelector('[data-k=shipPrice]').value));
+    });
+    const MAILS = { prijato: 'potvrzení', naceneno: 'naceněno', vyroba: 've výrobě', hotovo: 'hotovo', predano: 'předáno', faktura: 'faktura' };
 
     // Doručení vyplněné zákazníkem (na stránce zakázky)
     const shipText = s => {
@@ -211,6 +240,15 @@
               <div class="field"><label>E-mail zákazníka <small>(je i na faktuře)</small></label><input type="email" data-k="email" value="${esc(o.email)}" maxlength="120" /></div>
               <div class="field"><label>Stav</label><select data-k="status">${Object.entries(S).map(([k, l]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
               <div class="field"><label>Cena (uvidí zákazník; jedna částka = QR platba na jeho stránce)</label><input type="text" data-k="price" value="${esc(o.price)}" placeholder="např. 350 Kč" /></div>
+              <div class="lines-ed" data-lines="${o.id}">
+                <label class="muted" style="font-size:0.82rem">Položky <small>(nepovinné – když je vyplníš, cena se spočítá z nich)</small></label>
+                ${(o.lines || []).map(l => lineRow(l)).join('')}
+                <button type="button" class="btn-s" data-addline="${o.id}">+ Přidat položku</button>
+              </div>
+              <div class="row">
+                <div class="field"><label>Doprava (Kč)</label><input type="text" inputmode="decimal" data-k="shipPrice" value="${o.shipPrice || ''}" placeholder="0" /></div>
+                <div class="field"><label>Celkem k úhradě</label><input type="text" readonly data-total value="${esc(totalText(o))}" /></div>
+              </div>
               <label class="check" style="margin-bottom:0.8rem"><input type="checkbox" data-paid ${o.paid ? 'checked' : ''} /> Zaplaceno <span class="muted">(VS ${o.no || o.created.slice(2, 16).replace(/\D/g, '').slice(0, 10)})</span></label>
               <div class="field"><label>Text položky na faktuře <small>(nepovinné)</small></label><input type="text" data-k="invoiceText" value="${esc(o.invoiceText)}" placeholder="${esc(o.invoiceAuto || '3D tisk na zakázku')}" /></div>
               ${o.invoice ? `<div class="inv">🧾 Faktura č. <strong>${esc(o.invoice.number)}</strong> (${esc(o.invoice.issued)})
@@ -218,6 +256,8 @@
                 <button type="button" class="btn-s" data-reinv="${o.id}" title="Načte znovu odběratele a text položky; číslo a datum zůstanou">Aktualizovat fakturu</button></div>` : (o.paid ? '<div class="inv muted">Faktura nevznikla – cena musí být jedna částka (např. 350 Kč).</div>' : '<p class="muted" style="font-size:0.82rem;margin:-0.3rem 0 0.8rem">Faktura vznikne sama po zaškrtnutí „Zaplaceno“.</p>')}
               <div class="field"><label>Zpráva pro zákazníka (uvidí ji na stránce zakázky)</label><textarea data-k="publicNote" rows="2">${esc(o.publicNote)}</textarea></div>
               <div class="field"><label>Moje poznámka (jen pro tebe)</label><textarea data-k="note" rows="3">${esc(o.note)}</textarea></div>
+              <label class="check" style="margin-bottom:0.6rem"><input type="checkbox" data-notify checked /> Poslat zákazníkovi e-mail o změně stavu / faktuře ${o.email ? '' : '<span class="muted">(nemá e-mail)</span>'}</label>
+              ${(o.mails || []).length ? `<p class="muted" style="font-size:0.8rem;margin:-0.2rem 0 0.6rem">Odeslané e-maily: ${o.mails.map(m => esc(MAILS[m.type] || m.type) + ' ' + date(m.at)).join(' · ')}</p>` : ''}
               <div class="acts">
                 <button type="button" class="btn-s ok" data-save="${o.id}">Uložit</button>
                 <button type="button" class="btn-s" data-copy="${o.id}">Kopírovat odkaz pro zákazníka</button>
@@ -244,12 +284,14 @@
         const box = $('o-' + t.dataset.save), body = { id: t.dataset.save };
         box.querySelectorAll('[data-k]').forEach(el => { body[el.dataset.k] = el.value; });
         body.paid = box.querySelector('[data-paid]').checked;
+        body.notify = box.querySelector('[data-notify]').checked;
+        body.lines = [...box.querySelectorAll('.line-row')].map(r => ({ text: r.querySelector('[data-l=text]').value, qty: r.querySelector('[data-l=qty]').value, unit: r.querySelector('[data-l=unit]').value })).filter(l => l.text.trim());
         const msg = box.querySelector('[data-msg]'); msg.textContent = 'Ukládám…';
         api('zakazka', body).then(d => {
           if (!d.ok) { msg.textContent = 'Uložení selhalo (' + (d.error || d.status) + ').'; return; }
           const i = data.orders.findIndex(o => o.id === d.order.id); d.order.invoiceAuto = data.orders[i].invoiceAuto; data.orders[i] = d.order;
           location.hash = d.order.id; render();
-          $('o-' + d.order.id).querySelector('[data-msg]').textContent = d.invoiceError === 'price' ? 'Uloženo, ale fakturu nejde vystavit – v ceně musí být jedna částka.' : (d.order.invoice ? 'Uloženo ✓ · faktura č. ' + d.order.invoice.number : 'Uloženo ✓');
+          $('o-' + d.order.id).querySelector('[data-msg]').textContent = d.invoiceError === 'price' ? 'Uloženo, ale fakturu nejde vystavit – v ceně musí být jedna částka.' : (d.order.invoice ? 'Uloženo ✓ · faktura č. ' + d.order.invoice.number : 'Uloženo ✓') + (d.sent && d.sent.length ? ' · e-mail zákazníkovi odeslán' : '');
           if (d.order.invoice) loadInvoices();
         });
       }
@@ -258,6 +300,12 @@
         api('smazat', { id: t.dataset.del }).then(d => { if (d.ok) { data.orders = data.orders.filter(o => o.id !== t.dataset.del); render(); } });
       }
       if (t.dataset.rev) api('recenze', { id: t.dataset.rev, action: t.dataset.a }).then(d => { if (d.ok) load(); });
+      if (t.dataset.addline) {
+        const ed = document.querySelector(`[data-lines="${t.dataset.addline}"]`);
+        const o = data.orders.find(x => x.id === t.dataset.addline);
+        t.insertAdjacentHTML('beforebegin', lineRow({ text: ed.querySelectorAll('.line-row').length ? '' : (o.invoiceText || o.invoiceAuto || '3D tisk na zakázku'), qty: 1 }));
+      }
+      if (t.hasAttribute('data-delline')) { const box = t.closest('.o'); t.closest('.line-row').remove(); box.querySelector('[data-k=shipPrice]').dispatchEvent(new Event('input', { bubbles: true })); }
       if (t.dataset.reinv) {
         t.textContent = 'Aktualizuji…';
         api('faktura', { id: t.dataset.reinv }).then(d => { t.textContent = d.ok ? 'Aktualizováno ✓' : 'Nepodařilo se (' + (d.error || d.status) + ')'; if (d.ok) loadInvoices(); });
@@ -293,6 +341,31 @@
           '</tbody></table></div>' : '<p class="muted">Zatím žádné. Faktura vznikne po zaškrtnutí „Zaplaceno“ u zakázky s cenou.</p>';
       });
     }
+    // Export faktur do CSV (Excel: středník, čárka v číslech, UTF-8 s BOM)
+    (function () {
+      const y = new Date().getFullYear();
+      for (let i = y; i >= 2026; i--) $('exYear').add(new Option(i, i));
+      ['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'].forEach((m, i) => $('exMonth').add(new Option(m, String(i + 1).padStart(2, '0'))));
+      $('exBtn').addEventListener('click', () => {
+        $('exSum').textContent = 'Připravuji…';
+        fetch('/api/admin/faktury?full=1', { headers: { authorization: 'Bearer ' + key } }).then(r => r.json()).then(d => {
+          if (!d.ok) { $('exSum').textContent = 'Nepodařilo se.'; return; }
+          const pre = $('exYear').value + ($('exMonth').value ? '-' + $('exMonth').value : '');
+          const list = d.invoices.filter(f => f.issued.startsWith(pre));
+          const cz = n => Number(n).toFixed(2).replace('.', ',');
+          const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+          const rows = [['Číslo faktury', 'Datum vystavení', 'Datum úhrady', 'Odběratel', 'IČO odběratele', 'DIČ odběratele', 'Položky', 'Celkem (Kč)', 'Způsob úhrady', 'VS', 'Zakázka']];
+          list.forEach(f => rows.push([f.number, f.issued, f.paidAt, f.buyer.name, f.buyer.ico || '', f.buyer.dic || '', f.items.map(i => `${i.text} (${i.qty} ks × ${cz(i.unit)})`).join('; '), cz(f.total), 'převodem', f.vs, f.orderNo || f.orderId]));
+          const sum = list.reduce((s, f) => s + f.total, 0);
+          rows.push([], ['Celkem', '', '', '', '', '', `${list.length} faktur`, cz(sum)]);
+          const csv = '\ufeff' + rows.map(r => r.map(q).join(';')).join('\r\n');
+          const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+          const link = document.createElement('a'); link.href = url; link.download = `faktury-sulc3d-${pre}.csv`; document.body.append(link); link.click(); link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          $('exSum').textContent = `${list.length} faktur, celkem ${sum.toLocaleString('cs-CZ')} Kč`;
+        });
+      });
+    })();
     $('q').addEventListener('input', render);
     $('reload').addEventListener('click', load);
     $('logout').addEventListener('click', () => { store.set(''); key = ''; showLogin(''); });

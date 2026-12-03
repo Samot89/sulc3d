@@ -49,6 +49,10 @@
     .ship [hidden] { display: none !important; }
     .bco { border-left: 3px solid rgba(79,123,239,0.4); padding-left: 0.9rem; margin-bottom: 0.6rem; }
     .ship small a { color: #8fa9f5; }
+    .lines { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    .lines td { padding: 0.3rem 0.2rem; border-bottom: 1px solid var(--border); }
+    .lines .r { text-align: right; white-space: nowrap; }
+    .lines .sum td { font-weight: 800; border-bottom: none; padding-top: 0.5rem; }
     .pay { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; }
     .qr { width: 180px; height: 180px; background: #fff; border-radius: 10px; padding: 6px; flex: none; }
     .qr svg { width: 100%; height: 100%; display: block; }
@@ -118,7 +122,12 @@
           return `<li class="${cls}"><span class="dot">${i < idx ? '✓' : i + 1}</span><span>${label}</span>${when[key] ? `<time>${date(when[key])}</time>` : '<span></span>'}</li>`;
         }).join('') + '</ol>';
       }
-      if (d.price) html += `<div class="box">Cena: <strong>${esc(/^[\d\s.,]+$/.test(d.price.trim()) ? d.price.trim() + ' Kč' : d.price)}</strong>${d.paid ? ' · <span style="color:#34d399;font-weight:700">Zaplaceno ✓</span>' : ''}</div>`;
+      if (d.lines || d.shipPrice) {
+        const m = n => Number(n).toLocaleString('cs-CZ', { maximumFractionDigits: 2 }) + ' Kč';
+        const rows = (d.lines || []).map(l => `<tr><td>${esc(l.text)}</td><td class="r">${l.qty} ks</td><td class="r">${m(l.qty * l.unit)}</td></tr>`).join('') +
+          (d.shipPrice ? `<tr><td>${esc(d.shipLabel)}</td><td></td><td class="r">${m(d.shipPrice)}</td></tr>` : '');
+        html += `<div class="box"><table class="lines">${rows}<tr class="sum"><td>Celkem</td><td></td><td class="r">${d.total != null ? m(d.total) : esc(d.price)}</td></tr></table>${d.paid ? '<div style="color:#34d399;font-weight:700;margin-top:0.4rem">Zaplaceno ✓</div>' : ''}</div>`;
+      } else if (d.price) html += `<div class="box">Cena: <strong>${esc(/^[\d\s.,]+$/.test(d.price.trim()) ? d.price.trim() + ' Kč' : d.price)}</strong>${d.paid ? ' · <span style="color:#34d399;font-weight:700">Zaplaceno ✓</span>' : ''}</div>`;
       if (d.invoice) html += `<div class="box">🧾 Faktura č. <strong>${esc(d.invoice.number)}</strong> – <a href="/faktura?id=${esc(d.id)}" style="color:#8fa9f5;font-weight:700">otevřít a stáhnout PDF</a></div>`;
       if (d.payment) {
         const p = d.payment, amount = Number(p.amount).toLocaleString('cs-CZ', { minimumFractionDigits: Number.isInteger(Number(p.amount)) ? 0 : 2, maximumFractionDigits: 2 });
