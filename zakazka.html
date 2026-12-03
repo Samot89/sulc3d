@@ -118,6 +118,8 @@
         html += '<div class="box cancel"><strong>Zakázka byla zrušena.</strong> Pokud to je omyl, ozvěte se nám prosím.</div>';
       } else {
         html += '<ol class="steps">' + STEPS.map(([key, label], i) => {
+          // osobní odběr = „Předáno“, jinak „Předáno přepravci“
+          if (key === 'predano' && !(d.shipping && d.shipping.method === 'osobne')) label = 'Předáno přepravci';
           const cls = i < idx ? 'done' : i === idx ? 'now' : '';
           return `<li class="${cls}"><span class="dot">${i < idx ? '✓' : i + 1}</span><span>${label}</span>${when[key] ? `<time>${date(when[key])}</time>` : '<span></span>'}</li>`;
         }).join('') + '</ol>';

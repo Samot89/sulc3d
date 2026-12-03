@@ -172,7 +172,7 @@
         : num((box.querySelector('[data-k=price]').value.match(/[\d\s.,]+/) || [''])[0]);
       const t = box.querySelector('[data-total]'); if (t) t.value = money(base + num(box.querySelector('[data-k=shipPrice]').value));
     });
-    const MAILS = { prijato: 'potvrzení', naceneno: 'naceněno', vyroba: 've výrobě', hotovo: 'hotovo', predano: 'předáno', faktura: 'faktura', zasilka: 'číslo zásilky', dobropis: 'dobropis' };
+    const MAILS = { prijato: 'potvrzení', naceneno: 'naceněno', vyroba: 've výrobě', hotovo: 'hotovo', predano: 'předáno přepravci', faktura: 'faktura', zasilka: 'číslo zásilky', dobropis: 'dobropis' };
     const CARRIERS = { zasilkovna: 'Zásilkovna', posta: 'Česká pošta', ppl: 'PPL', dpd: 'DPD', gls: 'GLS', jiny: 'Jiný' };
     // dobropisy a stornované faktury u zakázky
     const creditInfo = o => (o.credits || []).length || (o.cancelledInvoices || []).length ? `<div class="inv muted" style="font-size:0.85rem">` +
@@ -255,7 +255,7 @@
                 <div class="field"><label>Celkem k úhradě</label><input type="text" readonly data-total value="${esc(totalText(o))}" /></div>
               </div>
               <div class="row">
-                <div class="field"><label>Číslo zásilky <small>(zadáním se zakázka přepne na Předáno)</small></label><input type="text" data-k="trackingNumber" value="${esc(o.tracking ? o.tracking.number : '')}" placeholder="např. Z 123 4567 890" maxlength="40" /></div>
+                <div class="field"><label>Číslo zásilky <small>(zadáním se zakázka přepne na Předáno přepravci)</small></label><input type="text" data-k="trackingNumber" value="${esc(o.tracking ? o.tracking.number : '')}" placeholder="např. Z 123 4567 890" maxlength="40" /></div>
                 <div class="field"><label>Dopravce</label><select data-k="trackingCarrier">${Object.entries(CARRIERS).map(([k, l]) => `<option value="${k}"${k === (o.tracking ? o.tracking.carrier : ((o.shipping || {}).method === 'zasilkovna' ? 'zasilkovna' : 'posta')) ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
               </div>
               <label class="check" style="margin-bottom:0.8rem"><input type="checkbox" data-paid ${o.paid ? 'checked' : ''} /> Zaplaceno <span class="muted">(VS ${o.no || o.created.slice(2, 16).replace(/\D/g, '').slice(0, 10)})</span></label>

@@ -20,7 +20,7 @@ const FIELDS = [
 const SITE = 'https://sulc3d.cz';
 const TTL = 365 * 24 * 3600;           // údaje se mažou 12 měsíců po poslední změně (GDPR)
 const STATUSES = {
-  prijato: 'Přijato', naceneno: 'Naceněno', vyroba: 'Ve výrobě', hotovo: 'Hotovo', predano: 'Předáno', zruseno: 'Zrušeno'
+  prijato: 'Přijato', naceneno: 'Naceněno', vyroba: 'Ve výrobě', hotovo: 'Hotovo', predano: 'Předáno přepravci', zruseno: 'Zrušeno'
 };
 const REVIEW_OK = ['hotovo', 'predano'];
 
@@ -259,7 +259,7 @@ function customerMail(o, type, env, x = {}) {
     naceneno: [`Zakázka č. ${no} je naceněná${total ? ' – ' + czk(total) : ''}`, [`vaše zakázka je naceněná${total ? ' na <strong>' + czk(total) + '</strong>' : ''}.`, 'Na stránce zakázky najdete QR kód k platbě a vyberete, kam ji poslat (Zásilkovna, adresa nebo osobní odběr).'], 'Zaplatit a vybrat doručení'],
     vyroba: [`Zakázka č. ${no} se tiskne`, ['vaše zakázka je ve výrobě – právě se tiskne.'], 'Stav zakázky'],
     hotovo: [`Zakázka č. ${no} je hotová`, ['vaše zakázka je hotová a připravená k odeslání nebo předání.'], 'Stav zakázky'],
-    predano: [`Zakázka č. ${no} je ${tr ? 'odeslaná' : 'na cestě / předána'}`, [`vaše zakázka je ${tr ? 'odeslaná' : 'odeslaná nebo předaná'}. Děkuji, že jste si vybrali sulc3d.cz!`, trLine, 'Až zásilku převezmete, budu moc rád za krátké hodnocení – na stránce zakázky to zabere minutku:'].filter(Boolean), 'Napsat hodnocení'],
+    predano: [`Zakázka č. ${no} je ${(o.shipping || {}).method === 'osobne' ? 'předaná' : 'předaná přepravci'}`, [`vaše zakázka je ${(o.shipping || {}).method === 'osobne' ? 'předaná' : 'předaná přepravci a je na cestě k vám'}. Děkuji, že jste si vybrali sulc3d.cz!`, trLine, (o.shipping || {}).method === 'osobne' ? 'Budu moc rád za krátké hodnocení – na stránce zakázky to zabere minutku:' : 'Až zásilku převezmete, budu moc rád za krátké hodnocení – na stránce zakázky to zabere minutku:'].filter(Boolean), 'Napsat hodnocení'],
     faktura: [`Faktura č. ${o.invoice && o.invoice.number} – zakázka č. ${no}`, ['děkuji za platbu. Fakturu si můžete stáhnout jako PDF:'], 'Otevřít fakturu']
   }[type];
   if (!T) return null;
