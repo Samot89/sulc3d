@@ -232,7 +232,7 @@ const PRODUCTS = [
   [/^popisky-rozvadec/, 'popisky do rozvaděče'], [/^krabicka/, 'krabička'], [/^redukce/, 'redukce'], [/^cedulka/, 'cedulka'],
   [/^klicenka/, 'klíčenka'], [/^organizer/, 'organizér'], [/^krouzek/, 'kroužek'], [/^zaslepka-jekl/, 'záslepka do jeklu'],
   [/^krytka-jekl/, 'krytka na jekl'], [/^zaslepka/, 'záslepka'], [/^krytka/, 'krytka'], [/^vykrajovatko/, 'vykrajovátko'],
-  [/^gridfinity/, 'Gridfinity krabička']
+  [/^gridfinity/, 'Gridfinity krabička'], [/^ozubene-kolo/, 'ozubené kolo'], [/^hreben/, 'ozubený hřeben']
 ];
 function invoiceAuto(o) {
   const names = [];

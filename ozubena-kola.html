@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ozubená kola na míru – čelní, šikmá, šípová, hřeben | 3D tisk | sulc3d.cz</title>
+  <meta name="description" content="Konfigurátor ozubených kol pro 3D tisk – čelní, šikmá i šípová kola, vnitřní ozubení a hřeben. Zadejte modul a počet zubů, prohlédněte si 3D náhled i záběr s protikolem a pošlete nezávaznou poptávku." />
+  <meta name="theme-color" content="#080c14" />
+  <link rel="canonical" href="https://sulc3d.cz/ozubena-kola" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="cs_CZ" />
+  <meta property="og:site_name" content="sulc3d" />
+  <meta property="og:title" content="Ozubená kola na míru – 3D tisk" />
+  <meta property="og:description" content="Čelní, šikmá i šípová kola, vnitřní ozubení a hřeben. 3D náhled, záběr s protikolem a orientační cena." />
+  <meta property="og:url" content="https://sulc3d.cz/ozubena-kola" />
+  <meta property="og:image" content="https://sulc3d.cz/og.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="konfigurator.css" />
+  <style>
+    .mesh-svg { width: 100%; height: auto; display: block; margin: 0.4rem 0 0.2rem; }
+    .adv { margin-top: 0.4rem; }
+    .adv summary { cursor: pointer; color: #8fa9f5; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.6rem; }
+    .check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.92rem; margin: 0.3rem 0 0.6rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="logo">SULC3D</a>
+  <ul class="nav-links">
+    <li><a href="/">3D tisk na zakázku</a></li>
+    <li><a href="/#konfiguratory">Další konfigurátory</a></li>
+    <li><a href="/#cenik">Ceník</a></li>
+    <li><a href="/#faq">FAQ</a></li>
+  </ul>
+  <a href="/#naceneni" class="nav-cta">Nezávazná poptávka</a>
+</nav>
+
+<header>
+  <div class="section-tag">Konfigurátor</div>
+  <h1>Ozubená kola<br /><span class="grad-text">na míru</span></h1>
+  <p class="lead">Čelní, šikmá i šípová kola, vnitřní ozubení a hřeben. Zadejte modul a počet zubů, hned uvidíte 3D náhled, záběr s protikolem a orientační cenu.</p>
+</header>
+
+<main>
+<div class="config">
+
+  <form class="panel" id="cfg" novalidate>
+    <fieldset>
+      <legend>Ozubení</legend>
+      <div class="field">
+        <label for="typ">Typ</label>
+        <select id="typ">
+          <option value="spur" selected>Čelní kolo (přímé zuby)</option>
+          <option value="helical">Šikmé kolo (tišší chod)</option>
+          <option value="herring">Šípové kolo (dvojitě šikmé, bez axiální síly)</option>
+          <option value="internal">Vnitřní ozubení (věnec, planetová převodovka)</option>
+          <option value="rack">Ozubený hřeben (přímočarý pohyb)</option>
+        </select>
+      </div>
+      <div class="row three">
+        <div class="field">
+          <label for="m">Modul (mm)</label>
+          <input type="number" id="m" value="1.5" min="0.5" max="8" step="0.25" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label for="z" id="zLabel">Počet zubů</label>
+          <input type="number" id="z" value="20" min="6" max="200" step="1" inputmode="numeric" />
+        </div>
+        <div class="field">
+          <label for="b">Šířka zubů (mm)</label>
+          <input type="number" id="b" value="8" min="2" max="100" step="0.5" inputmode="decimal" />
+        </div>
+      </div>
+      <div class="row three">
+        <div class="field">
+          <label for="alfa">Úhel záběru</label>
+          <select id="alfa">
+            <option value="20" selected>20°</option>
+            <option value="14.5">14,5°</option>
+            <option value="25">25°</option>
+          </select>
+        </div>
+        <div class="field" id="betaBox" hidden>
+          <label for="beta">Sklon zubů (°)</label>
+          <input type="number" id="beta" value="20" min="5" max="45" step="1" inputmode="decimal" />
+        </div>
+        <div class="field" id="rimBox" hidden>
+          <label for="rim" id="rimLabel">Síla věnce (mm)</label>
+          <input type="number" id="rim" value="4" min="1.5" max="40" step="0.5" inputmode="decimal" />
+        </div>
+      </div>
+      <div class="field"><small id="typHint"></small></div>
+    </fieldset>
+
+    <fieldset id="boreSet">
+      <legend>Otvor a náboj</legend>
+      <div class="row three">
+        <div class="field">
+          <label for="bore">Otvor</label>
+          <select id="bore">
+            <option value="none">Bez otvoru</option>
+            <option value="round" selected>Kulatý</option>
+            <option value="d">Kulatý se zploštěním („D“)</option>
+            <option value="hex">Šestihran</option>
+            <option value="key">S drážkou pro pero</option>
+          </select>
+        </div>
+        <div class="field" id="boreDBox">
+          <label for="boreD" id="boreDLabel">Průměr hřídele (mm)</label>
+          <input type="number" id="boreD" value="5" min="1" max="150" step="0.1" inputmode="decimal" />
+        </div>
+        <div class="field" id="boreXBox" hidden>
+          <label for="boreX" id="boreXLabel">Zploštění (mm)</label>
+          <input type="number" id="boreX" value="0.5" min="0.1" max="20" step="0.1" inputmode="decimal" />
+        </div>
+      </div>
+      <div class="row three">
+        <div class="field">
+          <label for="hubD">Náboj – průměr (mm)</label>
+          <input type="number" id="hubD" value="0" min="0" max="200" step="0.5" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label for="hubH">Náboj – výška (mm)</label>
+          <input type="number" id="hubH" value="0" min="0" max="60" step="0.5" inputmode="decimal" />
+        </div>
+      </div>
+      <div class="field"><small id="boreHint">K otvoru přidáme vůli 0,2 mm, aby šlo kolo nasadit. Náboj je válec na jedné straně kola (0 = bez náboje).</small></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Protikolo</legend>
+      <label class="check"><input type="checkbox" id="mate" checked /> <span id="mateLabel">Zobrazit záběr s protikolem</span></label>
+      <div class="row three" id="mateBox">
+        <div class="field">
+          <label for="z2">Zuby protikola</label>
+          <input type="number" id="z2" value="40" min="6" max="200" step="1" inputmode="numeric" />
+        </div>
+        <div class="field">
+          <label for="bore2">Otvor protikola Ø (mm)</label>
+          <input type="number" id="bore2" value="5" min="0" max="150" step="0.1" inputmode="decimal" />
+        </div>
+      </div>
+      <label class="check" id="mateOrderBox"><input type="checkbox" id="mateOrder" /> Poptat i protikolo (stejný modul, šířka a materiál)</label>
+      <details class="adv">
+        <summary>Pokročilé: vůle v zubech, posunutí profilu</summary>
+        <div class="row three">
+          <div class="field">
+            <label for="vule">Vůle v zubech (mm)</label>
+            <input type="number" id="vule" value="0.15" min="0" max="1" step="0.05" inputmode="decimal" />
+          </div>
+          <div class="field" id="xBox">
+            <label for="x1">Posunutí profilu x</label>
+            <input type="number" id="x1" value="0" min="-0.5" max="1" step="0.05" inputmode="decimal" />
+          </div>
+          <div class="field" id="x2Box">
+            <label for="x2">x protikola</label>
+            <input type="number" id="x2" value="0" min="-0.5" max="1" step="0.05" inputmode="decimal" />
+          </div>
+        </div>
+        <div class="field"><small>Vůle ztenčí zuby, aby kola po tisku nedrhla (pro FDM 0,1–0,25 mm). Kladné posunutí profilu zesílí patu zubu u kol s málo zuby (pod 17), osová vzdálenost se dopočítá.</small></div>
+      </details>
+    </fieldset>
+
+    <fieldset style="margin-bottom:0;">
+      <legend>Výroba</legend>
+      <div class="row three color-row" style="margin-bottom:0;">
+        <div class="field">
+          <label for="material">Materiál</label>
+          <select id="material">
+            <option value="PLA">PLA</option>
+            <option value="PETG" selected>PETG</option>
+            <option value="ABS / ASA">ABS / ASA</option>
+            <option value="TPU">TPU (pružný)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="barva">Barva <small>(nepovinné)</small></label>
+          <select id="barva"></select>
+        </div>
+        <div class="field">
+          <label for="kusu">Počet kusů</label>
+          <input type="number" id="kusu" value="1" min="1" step="1" inputmode="numeric" />
+        </div>
+      </div>
+      <div class="row three print-row">
+        <div class="field">
+          <label for="vrstva">Výška vrstvy</label>
+          <select id="vrstva" required></select>
+        </div>
+        <div class="field">
+          <label for="perimetry">Perimetry (stěny)</label>
+          <select id="perimetry" required></select>
+        </div>
+        <div class="field">
+          <label for="vypln">Výplň</label>
+          <select id="vypln" required></select>
+        </div>
+      </div>
+      <p class="print-hint">Povinné – bez nastavení tisku poptávku neodešlete. U ozubených kol doporučujeme jemnější vrstvu a víc perimetrů.</p>
+    </fieldset>
+  </form>
+
+  <div class="panel preview">
+    <canvas id="canvas" class="model-canvas" role="img" aria-label="3D náhled ozubeného kola – tažením lze otáčet"></canvas>
+    <p class="hint">Tažením model otočíte</p>
+    <svg id="mesh" class="mesh-svg" viewBox="0 0 320 200" role="img" aria-label="Záběr kola s protikolem"></svg>
+
+    <div class="results">
+      <div class="res-row"><span id="rDLabel">Roztečný průměr</span><strong id="rD">–</strong></div>
+      <div class="res-row"><span id="rDaLabel">Vnější (hlavový) průměr</span><strong id="rDa">–</strong></div>
+      <div class="res-row"><span id="rDfLabel">Patní průměr</span><strong id="rDf">–</strong></div>
+      <div class="res-row"><span>Rozteč zubů</span><strong id="rP">–</strong></div>
+      <div class="res-row" id="rARow"><span id="rALabel">Osová vzdálenost</span><strong id="rA">–</strong></div>
+      <div class="res-row" id="rIRow"><span>Převodový poměr</span><strong id="rI">–</strong></div>
+      <div class="res-row"><span>Odhad hmotnosti</span><strong id="rWeight">–</strong></div>
+      <div class="price">
+        Orientační cena
+        <strong id="rPrice" class="grad-text">–</strong>
+        <small>Přesnou cenu potvrdíme v nabídce.</small>
+      </div>
+    </div>
+
+    <ul class="messages" id="messages" aria-live="polite"></ul>
+    <a href="/#naceneni" class="btn-primary" id="order">Poptat ozubené kolo</a>
+    <button type="button" class="btn-secondary" id="stlBtn" hidden>Stáhnout STL</button>
+  </div>
+
+</div>
+
+<section class="info">
+  <h2>Než kolo objednáte</h2>
+  <div class="info-grid">
+    <div class="info-card">
+      <h3>⚙️ Modul a zuby</h3>
+      <p>Modul určuje velikost zubů – kola v záběru musí mít stejný modul i úhel záběru. Roztečný průměr je modul × počet zubů. Pro 3D tisk doporučujeme modul aspoň 1, u zatížených kol 1,5–3.</p>
+    </div>
+    <div class="info-card">
+      <h3>📏 Náhrada starého kola</h3>
+      <p>Spočítejte zuby a změřte vnější průměr. Modul ≈ vnější průměr ÷ (zuby + 2). U šikmých kol je potřeba i úhel sklonu. Nejste si jistí? Pošlete fotku a rozměry přes <a href="/#naceneni" style="color:var(--blue);">poptávku</a>, kolo dopočítáme.</p>
+    </div>
+    <div class="info-card">
+      <h3>🧱 Materiál a pevnost</h3>
+      <p>PETG je houževnaté a odolné, ASA snese teplo a venkovní prostředí. Na tichý chod se hodí šikmé nebo šípové zuby. Kola tiskneme s více perimetry, aby zuby vydržely.</p>
+    </div>
+    <div class="info-card">
+      <h3>🔩 Kuželová kola, šnek, planety</h3>
+      <p>Kuželová kola, šnekový převod, řemenice nebo celé planetové soukolí vymodelujeme na zakázku. Stačí poslat požadavky přes <a href="/#naceneni" style="color:var(--blue);">poptávkový formulář</a>.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span>© 2026 Tomáš Šulc – 3D tisk na zakázku · IČO 09534610</span>
+  <span>
+    <a href="tel:+420733524062">733 524 062</a>
+    <a href="mailto:samot.sulc@seznam.cz">samot.sulc@seznam.cz</a>
+    <a href="/ochrana-osobnich-udaju">Ochrana osobních údajů</a>
+  </span>
+</footer>
+
+<script src="model.js"></script>
+<script src="gears.js"></script>
+<script>
+  const { CALC, csNum, measure, estimate, handoff, printQuery, printLabel, fillPrintSelects, readPrint, validColor, colorLabel, colorRgb, fillColorSelect, ownerMode, download, createViewer } = window.Sulc3D;
+  const G = window.Sulc3DGears;
+  const $ = id => document.getElementById(id);
+  const printSel = { layer: $('vrstva'), perimeters: $('perimetry'), infill: $('vypln') };
+  fillPrintSelects(printSel, null);
+  fillColorSelect($('barva'), '');
+  const num = id => parseFloat(String($(id).value).replace(',', '.'));
+  const int = id => parseInt($(id).value, 10);
+  const mm = v => csNum(v, Math.abs(v - Math.round(v)) < 0.005 ? 0 : 2);
+  const viewer = createViewer($('canvas'));
+  const TYPES = {
+    spur: 'čelní kolo', helical: 'šikmé kolo', herring: 'šípové kolo', internal: 'vnitřní ozubení (věnec)', rack: 'ozubený hřeben'
+  };
+  const HINTS = {
+    spur: 'Nejběžnější kolo s přímými zuby. Kola v záběru musí mít stejný modul a úhel záběru.',
+    helical: 'Šikmé zuby zabírají postupně, kolo je tišší. Protikolo má opačný sklon (spočítáme sami).',
+    herring: 'Dva protichůdné šikmé věnce – tichý chod bez axiální síly, dobře se tiskne bez podpor.',
+    internal: 'Zuby uvnitř věnce. Pastorek uvnitř musí mít aspoň o 10 zubů méně.',
+    rack: 'Rovná tyč se zuby pro přeměnu otáčení na posuv. Délka = počet zubů × rozteč.'
+  };
+  let current = null, anim = null;
+  let lastType = 'spur';
+
+  function readParams() {
+    const t = $('typ').value;
+    const p = {
+      t, m: num('m'), z: int('z'), b: num('b'), alpha: num('alfa'), beta: t === 'helical' || t === 'herring' ? num('beta') : 0,
+      rim: num('rim'), bore: $('bore').value, boreD: num('boreD'), boreX: num('boreX'), hubD: num('hubD') || 0, hubH: num('hubH') || 0,
+      mate: $('mate').checked, z2: int('z2'), bore2: num('bore2') || 0, mateOrder: $('mate').checked && $('mateOrder').checked,
+      j: num('vule'), x1: num('x1') || 0, x2: num('x2') || 0
+    };
+    if (t === 'internal' || t === 'rack') { p.x1 = 0; p.x2 = 0; }
+    if (t === 'internal' || t === 'rack') { p.bore = 'none'; p.hubD = 0; p.hubH = 0; }
+    const errors = [], warnings = [];
+    const range = (v, lo, hi, name, unit = ' mm') => { if (!(v >= lo && v <= hi)) errors.push(`${name} musí být v rozmezí ${csNum(lo, 2)}–${csNum(hi, 2)}${unit}.`); };
+    range(p.m, 0.5, 8, 'Modul');
+    if (t === 'rack') range(p.z, 2, 120, 'Počet zubů hřebene', '');
+    else if (t === 'internal') range(p.z, 20, 200, 'Počet zubů věnce', '');
+    else range(p.z, 6, 200, 'Počet zubů', '');
+    range(p.b, 2, 100, 'Šířka zubů');
+    if (p.beta) range(p.beta, 5, 45, 'Sklon zubů', '°');
+    if (t === 'internal') range(p.rim, 1.5, 40, 'Síla věnce');
+    if (t === 'rack') range(p.rim, 1.5, 40, 'Výška pod zuby');
+    range(p.j, 0, 1, 'Vůle v zubech');
+    range(p.x1, -0.5, 1, 'Posunutí profilu', '');
+    if (p.mate) {
+      if (t === 'internal') range(p.z2, 6, p.z - 10, 'Zuby pastorku', '');
+      else range(p.z2, 6, 200, 'Zuby protikola', '');
+      range(p.x2, -0.5, 1, 'Posunutí profilu protikola', '');
+    }
+    if (p.bore !== 'none') range(p.boreD, 1, 150, p.bore === 'hex' ? 'Šestihran (otvor)' : 'Průměr hřídele');
+    if (p.hubD) range(p.hubH, 0.5, 60, 'Výška náboje');
+    if (errors.length) return { p, errors, warnings };
+
+    p.g = G.geometry(p);
+    if (p.g.error) errors.push(p.g.error);
+    if (p.mate && !errors.length) {
+      p.pair = G.pair(p);
+      if (p.pair.error) errors.push(p.pair.error);
+    }
+    if (errors.length) return { p, errors, warnings };
+    const g = p.g;
+    // otvor a náboj musí zůstat uvnitř paty zubů
+    if (t !== 'internal' && t !== 'rack') {
+      const boreR = G.boreRadius(p);
+      if (boreR + 1.2 > g.rf) errors.push(`Otvor je moc velký – patní průměr kola je ${mm(g.rf * 2)} mm. Zmenšete otvor, nebo zvětšete modul či počet zubů.`);
+      if (p.hubD && p.hubD / 2 < boreR + 1) errors.push('Náboj musí být aspoň o 2 mm větší než otvor.');
+      if (p.hubD && p.hubD / 2 > g.rf - 0.5) errors.push(`Náboj může mít průměr nejvýš ${mm(g.rf * 2 - 1)} mm (pod patou zubů).`);
+      if (p.hubD && !p.hubH) errors.push('Zadejte výšku náboje, nebo nastavte jeho průměr na 0.');
+      if (p.bore === 'd' && !(p.boreX > 0 && p.boreX < p.boreD / 2)) errors.push('Zploštění musí být menší než polovina průměru hřídele.');
+      if (p.bore === 'key' && !(p.boreX > 0.5 && p.boreX < p.boreD)) errors.push('Šířka drážky pro pero musí být menší než průměr hřídele.');
+    }
+    if (p.m < 1) warnings.push('Modul pod 1 dává jemné zuby, které jsou na hranici možností FDM tisku. Doporučujeme modul aspoň 1.');
+    if (g.undercut) warnings.push(`Kolo s ${p.z} zuby bez posunutí profilu má slabou patu a může drhnout. Doporučujeme posunutí profilu x ≈ ${csNum(Math.max(0, (17 - p.z) / 17), 2)} (Pokročilé).`);
+    if (g.pointed) warnings.push('Zuby vycházejí do špičky – hlava zubu je zkrácená. Zmenšete posunutí profilu.');
+    if (p.pair && p.pair.undercut2) warnings.push(`Protikolo s ${p.z2} zuby může drhnout – zvažte jeho posunutí profilu.`);
+    if (p.b < 2 * p.m) warnings.push('Úzké kolo vzhledem k modulu – zuby snesou jen malé zatížení. Šířka 6–10× modul je obvyklá.');
+    return { p, errors, warnings };
+  }
+
+  // Záběr s protikolem v rovině kola (animace)
+  function drawMesh(p) {
+    const svg = $('mesh');
+    if (anim) { cancelAnimationFrame(anim); anim = null; }
+    const W = 320, H = 200, pad = 10;
+    const g = p.g, pr = p.pair;
+    const shapes = [{ loop: g.outline, holes: g.holes2d, cx: 0, cy: 0, color: 'rgba(79,123,239,0.6)', stroke: '#8fa8ff', rot: 0, dir: 1 }];
+    if (pr) shapes.push({ loop: pr.outline, holes: pr.holes2d, cx: pr.cx, cy: pr.cy, color: 'rgba(139,92,246,0.45)', stroke: '#b9a3ff', rot: pr.phase, dir: pr.dir });
+    // ohraničení
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    shapes.forEach(s => s.loop.forEach(([x, y]) => { const r = Math.hypot(x, y); x0 = Math.min(x0, s.cx - (s.rack ? 0 : 0) + x); x1 = Math.max(x1, s.cx + x); y0 = Math.min(y0, s.cy + y); y1 = Math.max(y1, s.cy + y); }));
+    if (g.kind !== 'rack') { const R = g.rOuter; x0 = Math.min(x0, -R); x1 = Math.max(x1, R); y0 = Math.min(y0, -R); y1 = Math.max(y1, R); }
+    if (pr && pr.kind !== 'rack') { const R = pr.rOuter; x0 = Math.min(x0, pr.cx - R); x1 = Math.max(x1, pr.cx + R); y0 = Math.min(y0, pr.cy - R); y1 = Math.max(y1, pr.cy + R); }
+    const s = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0));
+    const ox = (W - (x1 - x0) * s) / 2 - x0 * s, oy = (H - (y1 - y0) * s) / 2 + y1 * s;
+    const path = (loop, holes) => {
+      const d = l => 'M' + l.map(([x, y]) => (x * s).toFixed(1) + ',' + (-y * s).toFixed(1)).join('L') + 'Z';
+      return d(loop) + (holes || []).map(d).join('');
+    };
+    svg.innerHTML = shapes.map((sh, i) => `<g id="g${i}" transform="translate(${(ox + sh.cx * s).toFixed(1)},${(oy - sh.cy * s).toFixed(1)})"><path d="${path(sh.loop, sh.holes)}" fill="${sh.color}" fill-rule="evenodd" stroke="${sh.stroke}" stroke-width="0.8"/></g>`).join('');
+    if (!pr) return;
+    // otáčení: kolo 1 rychlostí w, protikolo podle převodu; hřeben se posouvá
+    const els = shapes.map((_, i) => svg.querySelector('#g' + i));
+    const base = shapes.map(sh => els[shapes.indexOf(sh)].getAttribute('transform'));
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t0 = performance.now();
+    const step = now => {
+      const a = reduce ? 0 : (now - t0) / 1000 * 0.35;  // rad/s kola 1
+      const deg = r => (r * 180 / Math.PI).toFixed(3);
+      if (g.kind === 'rack') {
+        // hřeben se posouvá pod otáčejícím se pastorkem (o celé rozteče se vrací – zuby jsou periodické)
+        const shift = (a * pr.r) % g.pitch;
+        els[0].setAttribute('transform', base[0] + ` translate(${(shift * s).toFixed(2)},0)`);
+        els[1].setAttribute('transform', base[1] + ` rotate(${deg(-(pr.phase + a))})`);
+      } else {
+        els[0].setAttribute('transform', base[0] + ` rotate(${deg(-a)})`);
+        els[1].setAttribute('transform', base[1] + ` rotate(${deg(-(pr.phase + pr.dir * a * p.z / p.z2))})`);
+      }
+      anim = requestAnimationFrame(step);
+    };
+    if (pr.kind !== 'rack' || true) els[1].setAttribute('transform', base[1] + ` rotate(${(-pr.phase * 180 / Math.PI).toFixed(3)})`);
+    anim = requestAnimationFrame(step);
+  }
+
+  function update() {
+    const t = $('typ').value;
+    // výchozí sklon podle typu, popisky polí
+    if (t !== lastType) {
+      if (t === 'herring' && lastType !== 'herring') $('beta').value = 30;
+      if (t === 'helical' && lastType !== 'helical') $('beta').value = 20;
+      if (t === 'internal') { if (int('z') < 40) $('z').value = 60; if (int('z2') > int('z') - 10) $('z2').value = Math.max(6, Math.round(int('z') / 3)); $('rim').value = 4; }
+      if (t === 'rack') { $('z').value = 20; $('rim').value = 5; $('z2').value = 18; }
+      if (lastType === 'rack' || lastType === 'internal') { $('z').value = 20; $('z2').value = 40; }
+      lastType = t;
+    }
+    $('betaBox').hidden = !(t === 'helical' || t === 'herring');
+    $('rimBox').hidden = !(t === 'internal' || t === 'rack');
+    $('rimLabel').textContent = t === 'rack' ? 'Výška pod zuby (mm)' : 'Síla věnce (mm)';
+    $('zLabel').textContent = t === 'rack' ? 'Počet zubů hřebene' : t === 'internal' ? 'Zuby věnce' : 'Počet zubů';
+    $('boreSet').hidden = t === 'internal' || t === 'rack';
+    $('xBox').hidden = $('x2Box').hidden = t === 'internal' || t === 'rack';
+    $('mateLabel').textContent = t === 'internal' ? 'Zobrazit záběr s pastorkem uvnitř' : t === 'rack' ? 'Zobrazit záběr s pastorkem' : 'Zobrazit záběr s protikolem';
+    $('mateBox').hidden = $('mateOrderBox').hidden = !$('mate').checked;
+    $('typHint').textContent = HINTS[t];
+    const bt = $('bore').value;
+    $('boreDBox').hidden = bt === 'none';
+    $('boreXBox').hidden = !(bt === 'd' || bt === 'key');
+    $('boreDLabel').textContent = bt === 'hex' ? 'Šestihran – rozměr klíče (mm)' : 'Průměr hřídele (mm)';
+    $('boreXLabel').textContent = bt === 'key' ? 'Šířka drážky (mm)' : 'Zploštění (mm)';
+    if (bt === 'key' && num('boreX') < 1) $('boreX').value = 2;
+    if (bt === 'd' && num('boreX') > num('boreD') / 2) $('boreX').value = 0.5;
+
+    const { p, errors, warnings } = readParams();
+    const print = readPrint(printSel);
+    const color = validColor($('barva').value);
+    if (viewer) viewer.setColor(colorRgb(color));
+    if (!print) warnings.push(`Vyberte výšku vrstvy, počet perimetrů a výplň – bez nich poptávku neodešlete. Cena je zatím pro standard (${printLabel(CALC.print.standard)}).`);
+    const order = $('order');
+    order.textContent = p.mateOrder ? 'Poptat kolo i protikolo' : t === 'rack' ? 'Poptat ozubený hřeben' : 'Poptat ozubené kolo';
+    let est = null, est2 = null;
+    if (!errors.length) {
+      const pos = G.mesh(p);
+      const name = (t === 'rack' ? `hreben-m${csNum(p.m, 2)}-z${p.z}` : `ozubene-kolo-${t === 'internal' ? 'vnitrni-' : ''}m${csNum(p.m, 2)}-z${p.z}`).replace(/,/g, '_') + '.stl';
+      current = { pos, name, mate: null };
+      const model = measure(pos);
+      est = estimate(model, $('material').value, $('kusu').value, 1, print);
+      if (!est.fits) errors.push(`Díl se nevejde do tiskového prostoru ${CALC.maxSize.join(' × ')} mm. Zmenšete modul nebo počet zubů.`);
+      if (p.mateOrder && p.pair) {
+        const pos2 = G.mateMesh(p);
+        const model2 = measure(pos2);
+        est2 = estimate(model2, $('material').value, $('kusu').value, 1, print);
+        if (!est2.fits) errors.push('Protikolo se nevejde do tiskového prostoru.');
+        current.mate = { pos: pos2, name: `ozubene-kolo-m${csNum(p.m, 2)}-z${p.z2}`.replace(/,/g, '_') + '.stl' };
+      }
+      if (viewer) viewer.setModel(pos, model, true);
+      else $('canvas').hidden = true;
+      drawMesh(p);
+      const g = p.g;
+      const internal = t === 'internal', rack = t === 'rack';
+      $('rDLabel').textContent = rack ? 'Délka hřebene' : 'Roztečný průměr';
+      $('rDaLabel').textContent = rack ? 'Výška hřebene' : internal ? 'Vnitřní průměr (hlavy zubů)' : 'Vnější (hlavový) průměr';
+      $('rDfLabel').textContent = rack ? 'Výška k roztečné přímce' : internal ? 'Vnější průměr věnce' : 'Patní průměr';
+      $('rD').textContent = rack ? `${mm(g.length)} mm` : `${mm(g.r * 2)} mm`;
+      $('rDa').textContent = rack ? `${mm(g.height)} mm` : `${mm(g.ra * 2)} mm`;
+      $('rDf').textContent = rack ? `${mm(g.pitchY)} mm` : internal ? `${mm(g.rOuter * 2)} mm` : `${mm(g.rf * 2)} mm`;
+      $('rP').textContent = `${mm(g.pitch)} mm`;
+      $('rARow').hidden = $('rIRow').hidden = !p.pair;
+      if (p.pair) {
+        $('rALabel').textContent = rack ? 'Osa pastorku nad spodkem hřebene' : 'Osová vzdálenost';
+        $('rA').textContent = `${mm(p.pair.distance)} mm`;
+        $('rI').textContent = rack ? `${mm(p.pair.r * 2 * Math.PI)} mm posuvu na otáčku` : `${p.z} : ${p.z2} (i = ${csNum(p.z2 / p.z, 2)})`;
+      }
+      const w = est2 ? `${est.weight} + ${est2.weight}` : est.weight;
+      $('rWeight').textContent = w + (est.qty > 1 ? ' / ks' : '');
+      const lo = est.lo + (est2 ? est2.lo : 0), hi = est.hi + (est2 ? est2.hi : 0);
+      $('rPrice').textContent = (lo === hi ? `cca ${csNum(lo, 0)}` : `${csNum(lo, 0)}–${csNum(hi, 0)}`) + ' Kč' + (est.qty > 1 ? ` za ${est.qty} ks` : '');
+    }
+
+    $('messages').innerHTML = '';
+    errors.forEach(t => { const li = document.createElement('li'); li.className = 'error'; li.textContent = t; $('messages').append(li); });
+    warnings.forEach(t => { const li = document.createElement('li'); li.className = 'warn'; li.textContent = t; $('messages').append(li); });
+
+    const ok = !errors.length;
+    order.setAttribute('aria-disabled', String(!ok || !print));
+    $('stlBtn').disabled = !ok;
+    order.tabIndex = ok && print ? 0 : -1;
+    if (!ok) {
+      current = null;
+      ['rWeight', 'rPrice'].forEach(id => { $(id).textContent = '–'; });
+      if (anim) { cancelAnimationFrame(anim); anim = null; }
+      $('mesh').innerHTML = '';
+      return;
+    }
+    const g = p.g;
+    const boreTxt = () => {
+      if (p.bore === 'none') return 'bez otvoru';
+      const d = `${mm(p.boreD)} mm (+0,2 mm vůle)`;
+      return { round: `kulatý otvor pro hřídel ${d}`, d: `otvor „D“ pro hřídel ${d}, zploštění ${mm(p.boreX)} mm`, hex: `šestihranný otvor, klíč ${d}`, key: `otvor pro hřídel ${d} s drážkou pro pero šířky ${mm(p.boreX)} mm` }[p.bore];
+    };
+    let popis = `Ozubení z konfigurátoru – ${TYPES[t]}: modul ${mm(p.m)}, ${p.z} zubů, úhel záběru ${String(p.alpha).replace('.', ',')}°, šířka ${mm(p.b)} mm`;
+    if (p.beta) popis += `, sklon zubů ${String(p.beta).replace('.', ',')}°`;
+    if (t === 'rack') popis += `, délka ${mm(g.length)} mm, výška ${mm(g.height)} mm`;
+    else if (t === 'internal') popis += `, vnitřní Ø ${mm(g.ra * 2)} mm, vnější Ø věnce ${mm(g.rOuter * 2)} mm`;
+    else popis += `, roztečný Ø ${mm(g.r * 2)} mm, vnější Ø ${mm(g.ra * 2)} mm; ${boreTxt()}` + (p.hubD ? `; náboj Ø ${mm(p.hubD)} × ${mm(p.hubH)} mm` : '');
+    if (p.x1) popis += `; posunutí profilu x = ${csNum(p.x1, 2)}`;
+    popis += `; vůle v zubech ${csNum(p.j, 2)} mm.`;
+    if (p.pair) popis += ` Protikolo: ${p.z2} zubů${p.x2 ? `, x = ${csNum(p.x2, 2)}` : ''}${t === 'rack' ? '' : `, osová vzdálenost ${mm(p.pair.distance)} mm`}` + (p.mateOrder ? `, otvor Ø ${mm(p.bore2)} mm – POPTÁVÁM I PROTIKOLO.` : ' (jen pro kontrolu záběru).');
+    popis += ' ' + (print ? `Tisk: ${printLabel(print)}. ` : '') + (color ? `Barva: ${colorLabel(color)}. ` : '') + `Orientační odhad: ${$('rWeight').textContent}, ${$('rPrice').textContent}.`;
+    const home = location.protocol === 'file:' ? 'index.html' : '/';
+    order.href = home + '?' + new URLSearchParams({ popis, material: $('material').value, kusu: est.qty, ...printQuery(print), ...(color ? { barva: color } : {}) }) + '#naceneni';
+  }
+
+  // Při poptávce přiložit vygenerované modely (kolo, případně protikolo)
+  $('order').addEventListener('click', e => {
+    if ($('order').getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
+    if (!current || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    const href = $('order').href;
+    const jobs = [handoff(current.pos, current.name, false, 1, href)];
+    if (current.mate) jobs.push(handoff(current.mate.pos, current.mate.name, false, 1, href));
+    Promise.all(jobs).then(() => { location.href = href; });
+  });
+  $('stlBtn').hidden = !ownerMode();
+  $('stlBtn').addEventListener('click', () => {
+    if (!current) return;
+    download(current.pos, current.name);
+    if (current.mate) setTimeout(() => download(current.mate.pos, current.mate.name), 400);
+  });
+  $('cfg').addEventListener('input', update);
+  $('cfg').addEventListener('submit', e => e.preventDefault());
+  update();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8d2520cd4a5444ecb5fbdb09e1e10b39"}'></script><!-- End Cloudflare Web Analytics -->
+  <script src="/asistent.js" defer></script>
+</body>
+</html>
