@@ -8,3 +8,4 @@ images
 worker.js
 node_modules
 .wrangler
+chat-api.js

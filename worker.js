@@ -2,6 +2,7 @@
 // zakázky v KV (sledování stavu /zakazka, správa /sprava, recenze). Vše mimo /api/ obsluhují statické soubory.
 // Když příjem poptávky selže, formulář sám zkusí FormSubmit.
 import { EmailMessage } from 'cloudflare:email';
+import { handleChat } from './chat-api.js';
 
 const TO = 'samot.sulc@seznam.cz';     // musí být ověřená cílová adresa v Email Routing
 const FROM = 'poptavka@sulc3d.cz';     // odesílatel na doméně se zapnutým Email Routing
@@ -39,6 +40,7 @@ export default {
       if (route === '/api/recenze' && request.method === 'POST') return await submitReview(request, env);
       if (route === '/api/doruceni' && request.method === 'POST') return await submitShipping(request, env);
       if (route === '/api/faktura' && request.method === 'GET') return await publicInvoice(url, env);
+      if (route === '/api/chat' && request.method === 'POST') return await handleChat(request, env, chatDeps);
       if (route.startsWith('/api/admin/')) {
         if (!(await isAdmin(request, env))) return json({ ok: false, error: 'auth' }, 401);
         if (route === '/api/admin/zakazky' && request.method === 'GET') return await adminList(env);
@@ -617,6 +619,24 @@ async function adminDelete(request, env) {
   await env.ZAKAZKY.delete('z:' + d.id);
   return json({ ok: true });
 }
+
+// ── Pomocníci pro AI asistenta (chat-api.js) ──
+async function findOrderByNo(env, no) {
+  let cursor;
+  do {
+    const page = await env.ZAKAZKY.list({ prefix: 'z:', cursor });
+    for (const k of page.keys) {
+      const o = await env.ZAKAZKY.get(k.name, 'json');
+      if (o && String(o.no) === String(no)) return o;
+    }
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+  return null;
+}
+async function notifyOwner(env, subject, replyTo, rows) {
+  await env.MAIL.send(new EmailMessage(FROM, TO, await buildMime({ subject, replyTo: replyTo || FROM, rows, files: [] })));
+}
+const chatDeps = { json: (...a) => json(...a), loadOrder, findOrderByNo, notifyOwner, trackingOf, STATUSES, handleInquiry: (req, env) => handleInquiry(req, env) };
 
 async function handleInquiry(request, env) {
   const form = await request.formData();

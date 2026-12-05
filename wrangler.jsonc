@@ -28,6 +28,8 @@
     "SELLER_NOTE": "Fyzická osoba zapsaná v živnostenském rejstříku. Nejsem plátce DPH."
   },
   "keep_vars": true,
+  // AI asistent pro zákazníky (/api/chat) – Cloudflare Workers AI, zdarma do 10 000 neuronů denně
+  "ai": { "binding": "AI" },
   // poptávky z formuláře → e-mail (Cloudflare Email Routing, adresa musí být ověřená)
   "send_email": [
     { "name": "MAIL", "destination_address": "samot.sulc@seznam.cz" }
