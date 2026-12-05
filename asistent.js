@@ -1,7 +1,7 @@
 // AI asistent sulc3d.cz – bublina vpravo dole, backend /api/chat (Cloudflare Workers AI)
 // Zkušební provoz: zobrazí se jen po otevření webu s ?asistent=1 (vypnout: ?asistent=0). Pro všechny: ENABLED = true.
 (function () {
-  const ENABLED = false;
+  const ENABLED = true;
   const q = new URLSearchParams(location.search);
   try {
     if (q.get('asistent') === '1') localStorage.setItem('sulc3d-asistent', '1');
